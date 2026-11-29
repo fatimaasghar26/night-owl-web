@@ -1,0 +1,386 @@
+/* =========================================================
+   dashboard.css — guardian dashboard + admin panel (Steps 5–6)
+   ========================================================= */
+
+/* ---------- Header with tabs ---------- */
+.dash-header {
+  background-color: var(--no-beige);
+  border-bottom: 1px solid var(--no-khaki);
+  padding-top: 1.75rem;
+}
+.dash-kicker {
+  color: var(--no-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  letter-spacing: 0.6px;
+}
+.dash-tabs {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto; /* tabs scroll sideways on small phones instead of wrapping */
+  position: relative; /* keeps the hidden screen-reader text in the badges inside this scroll box */
+}
+.dash-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1rem;
+  color: var(--no-muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: 12px 12px 0 0;
+  border: 1px solid transparent;
+  border-bottom: none;
+}
+.dash-tab:hover {
+  color: var(--no-olive);
+}
+.dash-tab.active {
+  color: var(--no-olive);
+  background-color: var(--no-cream);
+  border-color: var(--no-khaki);
+  margin-bottom: -1px; /* sits on top of the header's border, like a folder tab */
+}
+
+/* ---------- Status badges ---------- */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+/* text colours are dark enough to pass WCAG AA on their light backgrounds */
+.status-info { background: #E4E0CC; color: #3E3829; border-color: var(--no-khaki); }
+.status-safe { background: #DCE8D0; color: #3B5A22; border-color: #A9C48F; }
+.status-danger { background: #F6D8D3; color: #8E2A1E; border-color: #E2A196; }
+.status-warning { background: #F7E3C4; color: #7A4A0B; border-color: #E5BE7E; }
+.status-muted { background: #ECE8DA; color: #5E5841; border-color: #D3CDB4; }
+
+/* ---------- Stat cards ---------- */
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+}
+.stat-card-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--no-olive);
+  color: var(--no-cream);
+}
+.stat-safe .stat-card-icon { background: var(--no-safe); }
+.stat-danger .stat-card-icon { background: var(--no-danger); }
+.stat-warning .stat-card-icon { background: #B7791F; }
+.stat-danger { border-color: var(--no-danger); }
+.stat-card-value {
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--no-olive);
+}
+.stat-card-label {
+  color: var(--no-muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+/* ---------- Person cards (guardian overview) ---------- */
+.person-card {
+  display: flex;
+  flex-direction: column;
+}
+.person-card > .status-badge {
+  align-self: flex-start; /* don't stretch the badge across the card */
+}
+.person-card-alert {
+  border: 2px solid var(--no-danger);
+}
+.person-avatar {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--no-olive);
+  color: var(--no-cream);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.person-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 1rem;
+  font-size: 0.95rem;
+}
+.person-details dt {
+  color: var(--no-muted);
+  font-weight: 600;
+}
+.person-details dd {
+  margin: 0;
+}
+
+/* ---------- Emergency banner ---------- */
+.alert-banner {
+  color: var(--no-white);
+  border-radius: var(--no-radius);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 8px 24px rgba(178, 58, 43, 0.3);
+}
+.alert-banner h2 {
+  color: var(--no-white);
+}
+.alert-banner-sos {
+  background: var(--no-danger);
+}
+.alert-banner-overdue {
+  background: #9A4A12; /* dark orange — still white-text readable */
+}
+.alert-banner-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Map ---------- */
+.map-view {
+  position: relative;
+  z-index: 0; /* keeps Leaflet's layers below the sticky navbar */
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--no-khaki);
+}
+.map-pin-wrapper {
+  background: none;
+  border: none;
+}
+.map-pin {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: #fff;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.map-pin-start { background: var(--no-muted-brand); }
+.map-pin-destination { background: var(--no-safe); }
+.map-pin-walker { background: var(--no-olive); }
+.map-pin-sos {
+  background: var(--no-danger);
+  animation: pulse 1.4s infinite;
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(178, 58, 43, 0.7); }
+  70% { box-shadow: 0 0 0 16px rgba(178, 58, 43, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(178, 58, 43, 0); }
+}
+/* respect users who turned off animations in their OS */
+@media (prefers-reduced-motion: reduce) {
+  .map-pin-sos { animation: none; }
+  .feature-card,
+  .feature-card:hover { transition: none; transform: none; }
+}
+
+.legend-dot,
+.legend-line {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 0.3rem;
+}
+.legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+.legend-start { background: var(--no-muted-brand); }
+.legend-dest { background: var(--no-safe); }
+.legend-line { width: 22px; height: 0; border-top: 4px solid var(--no-olive); }
+.legend-planned { border-top: 3px dashed var(--no-muted); }
+
+.back-link {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* ---------- Tables, filters, pagination ---------- */
+.filter-bar {
+  padding: 1rem 1.25rem;
+}
+.owl-table {
+  --bs-table-bg: transparent;
+  margin: 0;
+}
+.owl-table thead th {
+  background-color: var(--no-olive);
+  color: var(--no-cream);
+  font-weight: 600;
+  white-space: nowrap;
+  border: none;
+  padding: 0.85rem 1rem;
+}
+.owl-table td,
+.owl-table tbody th {
+  padding: 0.85rem 1rem;
+  border-color: var(--no-khaki);
+}
+.owl-table tbody tr:hover {
+  background-color: rgba(184, 178, 138, 0.18);
+}
+.row-unseen {
+  background-color: rgba(178, 58, 43, 0.06);
+}
+.owl-pagination .page-link {
+  color: var(--no-olive);
+  background-color: var(--no-cream);
+  border-color: var(--no-khaki);
+}
+.owl-pagination .active > .page-link {
+  background-color: var(--no-olive);
+  border-color: var(--no-olive);
+  color: var(--no-white);
+}
+.owl-pagination .disabled > .page-link {
+  background-color: var(--no-beige);
+  color: var(--no-muted);
+}
+
+.empty-state {
+  background-color: var(--no-beige);
+  border: 1px dashed var(--no-khaki);
+  border-radius: var(--no-radius);
+  padding: 3rem 1.5rem;
+}
+
+/* Bootstrap switch in olive */
+.form-check-input:checked {
+  background-color: var(--no-olive);
+  border-color: var(--no-olive);
+}
+.form-check-input:focus {
+  border-color: var(--no-olive);
+  box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+}
+
+.modal-content {
+  background-color: var(--no-cream);
+  border-radius: var(--no-radius);
+  border-color: var(--no-khaki);
+}
+
+/* ---------- Admin: charts (Step 6) ---------- */
+.chart-card {
+  display: flex;
+  flex-direction: column;
+}
+.chart-box {
+  position: relative; /* Chart.js needs a sized, positioned parent */
+  height: 280px;
+  margin-top: 0.75rem;
+}
+.doughnut-wrap {
+  position: relative;
+  height: 100%;
+}
+/* total in the hole of the doughnut (legend sits below, so lift it a little) */
+.doughnut-center {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 36px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.doughnut-center strong {
+  font-size: 1.8rem;
+  color: var(--no-text);
+  line-height: 1;
+}
+.doughnut-center span {
+  color: var(--no-muted);
+  font-size: 0.85rem;
+}
+.chart-table summary {
+  cursor: pointer;
+  color: var(--no-olive);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.chart-table .table {
+  --bs-table-bg: transparent;
+  font-size: 0.9rem;
+}
+
+/* ---------- Admin: tables ---------- */
+.sort-button {
+  background: none;
+  border: none;
+  color: inherit;
+  font-weight: 600;
+  padding: 0;
+  white-space: nowrap;
+}
+.sort-button:focus-visible {
+  outline: 2px solid var(--no-cream);
+  outline-offset: 2px;
+}
+.table-avatar {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--no-khaki);
+  color: var(--no-text);
+  font-weight: 700;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.owl-table .dropdown-menu {
+  border-radius: 12px;
+  border-color: var(--no-khaki);
+  background-color: var(--no-cream);
+}
+
+/* ---------- Admin: reports ---------- */
+.report-reason {
+  background: var(--no-cream);
+  border-left: 4px solid var(--no-khaki);
+  border-radius: 0 10px 10px 0;
+  padding: 0.6rem 0.9rem;
+  font-style: italic;
+}
+
+/* Phones: stack the stat-card icon above the number so the text has room */
+@media (max-width: 575.98px) {
+  .stat-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+}

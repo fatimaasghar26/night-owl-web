@@ -1,0 +1,283 @@
+/* =========================================================
+   Night Owl Web — theme.css
+   All brand colours live here as CSS variables, so the whole
+   site (and Bootstrap) uses the same palette as the mobile app.
+   ========================================================= */
+
+/* ---------- 1. Our brand colours ---------- */
+:root {
+  --no-cream: #F8F2DC;   /* page background */
+  --no-beige: #EBE3C0;   /* cards, inputs */
+  --no-khaki: #B8B28A;   /* borders, accents */
+  --no-olive: #514A36;   /* primary: navbar, buttons, headings */
+  --no-olive-dark: #3E3829; /* hover state for olive buttons */
+  --no-text: #2F2A1D;    /* main text */
+  --no-muted: #665F45;   /* secondary text — a little darker than the app's #7A7356 so small text passes WCAG AA (4.5:1) on cream AND beige */
+  --no-muted-brand: #7A7356; /* the app's original muted colour — for decoration only (icons, map pins) */
+  --no-khaki-text: #CFC9A3; /* khaki for small TEXT on olive (plain khaki is only 4.1:1 there) */
+  --no-danger: #B23A2B;  /* SOS / errors */
+  --no-safe: #557A36;    /* arrived safely / success */
+  --no-white: #FFFFFF;
+
+  --no-radius: 18px;     /* rounded cards */
+  --no-shadow: 0 4px 14px rgba(81, 74, 54, 0.12);
+
+  /* ---------- 2. Override Bootstrap's own variables ---------- */
+  --bs-primary: var(--no-olive);
+  --bs-primary-rgb: 81, 74, 54;
+  --bs-danger: var(--no-danger);
+  --bs-danger-rgb: 178, 58, 43;
+  --bs-success: var(--no-safe);
+  --bs-success-rgb: 85, 122, 54;
+  --bs-body-bg: var(--no-cream);
+  --bs-body-color: var(--no-text);
+  --bs-secondary-color: var(--no-muted);
+  --bs-border-color: var(--no-khaki);
+  --bs-link-color: var(--no-olive);
+  --bs-link-color-rgb: 81, 74, 54;
+  --bs-link-hover-color: var(--no-olive-dark);
+  --bs-link-hover-color-rgb: 62, 56, 41;
+  --bs-focus-ring-color: rgba(81, 74, 54, 0.35);
+}
+
+/* ---------- 3. Base page ---------- */
+body {
+  margin: 0;
+  background-color: var(--no-cream);
+  color: var(--no-text);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  color: var(--no-olive);
+  font-weight: 700;
+}
+
+/* Bootstrap's pink code text is too faint on beige — use olive */
+code {
+  color: var(--no-olive);
+}
+
+.text-muted-owl {
+  color: var(--no-muted) !important;
+}
+
+/* Main area grows so the footer always sits at the bottom */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.app-main {
+  flex: 1;
+}
+/* <main> receives focus after navigation (for screen readers) — no visible box needed */
+.app-main:focus {
+  outline: none;
+}
+
+/* ---------- 4. Buttons (Bootstrap uses per-button variables) ---------- */
+.btn-primary {
+  --bs-btn-bg: var(--no-olive);
+  --bs-btn-border-color: var(--no-olive);
+  --bs-btn-hover-bg: var(--no-olive-dark);
+  --bs-btn-hover-border-color: var(--no-olive-dark);
+  --bs-btn-active-bg: var(--no-olive-dark);
+  --bs-btn-active-border-color: var(--no-olive-dark);
+  --bs-btn-disabled-bg: var(--no-khaki);
+  --bs-btn-disabled-border-color: var(--no-khaki);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--no-olive);
+  --bs-btn-border-color: var(--no-olive);
+  --bs-btn-hover-bg: var(--no-olive);
+  --bs-btn-hover-border-color: var(--no-olive);
+  --bs-btn-active-bg: var(--no-olive-dark);
+  --bs-btn-active-border-color: var(--no-olive-dark);
+}
+
+/* Light outline button for use on the olive navbar */
+.btn-outline-cream {
+  --bs-btn-color: var(--no-cream);
+  --bs-btn-border-color: var(--no-cream);
+  --bs-btn-hover-color: var(--no-olive);
+  --bs-btn-hover-bg: var(--no-cream);
+  --bs-btn-hover-border-color: var(--no-cream);
+  --bs-btn-active-color: var(--no-olive);
+  --bs-btn-active-bg: var(--no-beige);
+}
+
+.btn-cream {
+  --bs-btn-color: var(--no-olive);
+  --bs-btn-bg: var(--no-cream);
+  --bs-btn-border-color: var(--no-cream);
+  --bs-btn-hover-color: var(--no-olive);
+  --bs-btn-hover-bg: var(--no-beige);
+  --bs-btn-hover-border-color: var(--no-beige);
+  font-weight: 600;
+}
+
+.btn-danger {
+  --bs-btn-bg: var(--no-danger);
+  --bs-btn-border-color: var(--no-danger);
+  --bs-btn-hover-bg: #962F23;
+  --bs-btn-hover-border-color: #962F23;
+}
+
+/* Bootstrap's default red (#dc3545) is too light on beige — use our SOS red */
+.btn-outline-danger {
+  --bs-btn-color: var(--no-danger);
+  --bs-btn-border-color: var(--no-danger);
+  --bs-btn-hover-bg: var(--no-danger);
+  --bs-btn-hover-border-color: var(--no-danger);
+  --bs-btn-active-bg: #962F23;
+  --bs-btn-active-border-color: #962F23;
+}
+.text-danger {
+  color: var(--no-danger) !important;
+}
+
+/* Bootstrap's screen-reader-only text (.visually-hidden) is position:absolute. Without a
+   positioned parent it escapes the table's scroll box and makes phone pages scroll sideways. */
+.table-responsive {
+  position: relative;
+}
+
+/* Scrollable tables can receive keyboard focus (so arrow keys can scroll them) */
+.table-responsive:focus-visible {
+  outline: 3px solid var(--no-khaki);
+  outline-offset: 2px;
+}
+
+.btn-success {
+  --bs-btn-bg: var(--no-safe);
+  --bs-btn-border-color: var(--no-safe);
+  --bs-btn-hover-bg: #45652B;
+  --bs-btn-hover-border-color: #45652B;
+  --bs-btn-active-bg: #45652B;
+}
+
+.btn {
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+/* ---------- 5. Cards & form inputs ---------- */
+.owl-card,
+.card {
+  background-color: var(--no-beige);
+  border: 1px solid var(--no-khaki);
+  border-radius: var(--no-radius);
+  box-shadow: var(--no-shadow);
+}
+.owl-card {
+  padding: 1.5rem;
+}
+
+.form-control,
+.form-select {
+  background-color: var(--no-white);
+  border-color: var(--no-khaki);
+  border-radius: 12px;
+}
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--no-olive);
+  box-shadow: 0 0 0 0.2rem var(--bs-focus-ring-color);
+}
+
+/* ---------- 6. Accessibility helpers ---------- */
+/* Clear keyboard focus outline on every interactive element */
+a:focus-visible,
+button:focus-visible,
+.btn:focus-visible,
+.nav-link:focus-visible {
+  outline: 3px solid var(--no-khaki);
+  outline-offset: 2px;
+}
+
+/* "Skip to main content" link: hidden until a keyboard user tabs to it */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 2000;
+  background: var(--no-olive);
+  color: var(--no-white);
+  padding: 0.5rem 1rem;
+  border-radius: 0 0 12px 0;
+}
+.skip-link:focus {
+  left: 0;
+}
+
+/* ---------- 7. Navbar ---------- */
+.owl-navbar {
+  background-color: var(--no-olive);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+}
+.owl-navbar .navbar-brand {
+  color: var(--no-white);
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.owl-navbar .navbar-brand:hover {
+  color: var(--no-cream);
+}
+.owl-navbar .nav-link {
+  color: var(--no-cream);
+  font-weight: 500;
+  border-radius: 10px;
+  padding: 0.45rem 0.8rem !important;
+}
+.owl-navbar .nav-link:hover {
+  color: var(--no-white);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+/* NavLink adds the "active" class on the current page */
+.owl-navbar .nav-link.active {
+  color: var(--no-olive);
+  background-color: var(--no-cream);
+}
+.owl-navbar .navbar-toggler {
+  border-color: var(--no-cream);
+}
+.owl-navbar .navbar-toggler-icon {
+  /* cream-coloured hamburger icon */
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(248,242,220,1)' stroke-linecap='round' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+/* ---------- 8. Footer ---------- */
+.owl-footer {
+  background-color: var(--no-olive);
+  color: var(--no-cream);
+}
+.owl-footer h2 {
+  color: var(--no-white);
+  font-size: 1.05rem;
+}
+.owl-footer a {
+  color: var(--no-cream);
+  text-decoration: none;
+}
+.owl-footer a:hover {
+  color: var(--no-white);
+  text-decoration: underline;
+}
+.owl-footer .footer-bottom {
+  border-top: 1px solid rgba(248, 242, 220, 0.25);
+  color: var(--no-khaki-text);
+  font-size: 0.9rem;
+}
+
+/* ---------- 9. Page header (top banner on inner pages) ---------- */
+.page-header {
+  background-color: var(--no-beige);
+  border-bottom: 1px solid var(--no-khaki);
+  padding: 2.5rem 0;
+}
+.page-header p {
+  color: var(--no-muted);
+  margin-bottom: 0;
+}

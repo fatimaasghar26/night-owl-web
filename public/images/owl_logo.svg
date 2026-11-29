@@ -1,0 +1,25 @@
+<!-- Night Owl logo: "Moon Perch" — an owl sitting in a crescent moon -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="Night Owl logo">
+  <!-- olive night-sky circle -->
+  <circle cx="100" cy="100" r="96" fill="#514A36"/>
+  <!-- stars -->
+  <circle cx="58" cy="40" r="4" fill="#EBE3C0"/>
+  <circle cx="138" cy="28" r="3" fill="#EBE3C0"/>
+  <circle cx="152" cy="40" r="5" fill="#EBE3C0"/>
+  <circle cx="164" cy="64" r="4" fill="#EBE3C0"/>
+  <!-- crescent moon: cream circle with an olive circle cut out of it -->
+  <circle cx="98" cy="112" r="62" fill="#F8F2DC"/>
+  <circle cx="122" cy="96" r="58" fill="#514A36"/>
+  <!-- owl body -->
+  <ellipse cx="108" cy="122" rx="26" ry="34" fill="#B8B28A"/>
+  <ellipse cx="108" cy="134" rx="16" ry="20" fill="#EBE3C0"/>
+  <!-- owl head with ear tufts -->
+  <path d="M82 92 L84 66 L96 78 L120 78 L132 66 L134 92 Q134 108 108 108 Q82 108 82 92 Z" fill="#B8B28A"/>
+  <!-- eyes -->
+  <circle cx="98" cy="90" r="8" fill="#F8F2DC"/>
+  <circle cx="118" cy="90" r="8" fill="#F8F2DC"/>
+  <circle cx="99" cy="91" r="4" fill="#2F2A1D"/>
+  <circle cx="119" cy="91" r="4" fill="#2F2A1D"/>
+  <!-- beak -->
+  <path d="M104 99 L112 99 L108 106 Z" fill="#D9822B"/>
+</svg>

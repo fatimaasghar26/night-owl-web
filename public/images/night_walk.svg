@@ -1,0 +1,90 @@
+<!-- Stand-in illustration: two women walking home at night under street lamps.
+     Replace with night_walk.png and update src/data/images.js -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" role="img" aria-label="Two women walking home together at night under street lamps">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F2A1D"/>
+      <stop offset="1" stop-color="#514A36"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0" r="1">
+      <stop offset="0" stop-color="#F8F2DC" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#F8F2DC" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- sky -->
+  <rect width="600" height="420" rx="28" fill="url(#sky)"/>
+
+  <!-- moon and stars -->
+  <mask id="crescent">
+    <rect width="600" height="420" fill="#fff"/>
+    <circle cx="496" cy="70" r="30" fill="#000"/>
+  </mask>
+  <circle cx="480" cy="80" r="34" fill="#F8F2DC" mask="url(#crescent)"/>
+  <g fill="#EBE3C0">
+    <circle cx="90" cy="60" r="2.5"/><circle cx="160" cy="110" r="2"/>
+    <circle cx="250" cy="50" r="3"/><circle cx="340" cy="95" r="2"/>
+    <circle cx="410" cy="40" r="2.5"/><circle cx="550" cy="140" r="2"/>
+    <circle cx="40" cy="150" r="2"/>
+  </g>
+
+  <!-- distant buildings -->
+  <g fill="#3A3426">
+    <rect x="0" y="230" width="70" height="100"/>
+    <rect x="60" y="200" width="60" height="130"/>
+    <rect x="440" y="215" width="70" height="115"/>
+    <rect x="500" y="190" width="100" height="140"/>
+  </g>
+  <g fill="#B8B28A" opacity="0.7">
+    <rect x="75" y="215" width="10" height="12"/><rect x="95" y="240" width="10" height="12"/>
+    <rect x="455" y="230" width="10" height="12"/><rect x="520" y="205" width="10" height="12"/>
+    <rect x="550" y="240" width="10" height="12"/>
+  </g>
+
+  <!-- road / pavement -->
+  <rect x="0" y="330" width="600" height="90" fill="#2F2A1D"/>
+  <rect x="0" y="326" width="600" height="8" fill="#7A7356"/>
+  <g fill="#B8B28A" opacity="0.5">
+    <rect x="40" y="380" width="60" height="6" rx="3"/>
+    <rect x="180" y="380" width="60" height="6" rx="3"/>
+    <rect x="320" y="380" width="60" height="6" rx="3"/>
+    <rect x="460" y="380" width="60" height="6" rx="3"/>
+  </g>
+
+  <!-- street lamps with light cones -->
+  <polygon points="170,120 110,330 230,330" fill="url(#glow)"/>
+  <polygon points="440,120 380,330 500,330" fill="url(#glow)"/>
+  <g fill="#7A7356">
+    <rect x="166" y="120" width="8" height="210"/>
+    <rect x="436" y="120" width="8" height="210"/>
+    <rect x="150" y="112" width="40" height="10" rx="5"/>
+    <rect x="420" y="112" width="40" height="10" rx="5"/>
+  </g>
+  <circle cx="170" cy="126" r="7" fill="#F8F2DC"/>
+  <circle cx="440" cy="126" r="7" fill="#F8F2DC"/>
+
+  <!-- woman 1 (beige dupatta) -->
+  <g>
+    <path d="M262 236 Q250 290 244 330 L296 330 Q290 290 280 236 Z" fill="#EBE3C0"/>
+    <path d="M258 214 Q271 196 284 214 L288 250 Q271 244 254 250 Z" fill="#B8B28A"/>
+    <circle cx="271" cy="214" r="13" fill="#C9A27E"/>
+    <path d="M256 212 Q271 190 286 212 Q284 200 271 197 Q258 200 256 212 Z" fill="#B8B28A"/>
+    <rect x="258" y="326" width="10" height="8" rx="3" fill="#2F2A1D"/>
+    <rect x="276" y="326" width="10" height="8" rx="3" fill="#2F2A1D"/>
+  </g>
+
+  <!-- woman 2 (khaki dupatta), holding a phone -->
+  <g>
+    <path d="M326 240 Q314 292 310 330 L358 330 Q352 292 344 240 Z" fill="#B8B28A"/>
+    <path d="M322 218 Q335 200 348 218 L352 254 Q335 248 318 254 Z" fill="#EBE3C0"/>
+    <circle cx="335" cy="218" r="13" fill="#A97F5E"/>
+    <path d="M320 216 Q335 194 350 216 Q348 204 335 201 Q322 204 320 216 Z" fill="#EBE3C0"/>
+    <rect x="352" y="262" width="8" height="13" rx="2" fill="#2F2A1D"/>
+    <rect x="353.5" y="264" width="5" height="8" fill="#B8B28A"/>
+    <rect x="322" y="326" width="10" height="8" rx="3" fill="#2F2A1D"/>
+    <rect x="338" y="326" width="10" height="8" rx="3" fill="#2F2A1D"/>
+  </g>
+
+  <!-- linked arms -->
+  <path d="M288 262 Q303 270 318 262" stroke="#7A7356" stroke-width="6" fill="none" stroke-linecap="round"/>
+</svg>

@@ -11,8 +11,9 @@ export function useAsyncData(loader) {
     try {
       const data = await loader()
       setState({ data, loading: false, error: '' })
-    } catch {
-      setState((prev) => ({ ...prev, loading: false, error: 'Could not load data. Please refresh the page.' }))
+    } catch (err) {
+      // Show the server's message (e.g. "Can't reach the Night Owl server…")
+      setState((prev) => ({ ...prev, loading: false, error: err.message || 'Could not load data. Please refresh the page.' }))
     }
   }, [loader])
 

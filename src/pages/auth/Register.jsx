@@ -7,6 +7,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { Alert, Spinner } from 'react-bootstrap'
 import AuthLayout from '../../components/AuthLayout'
 import Icon from '../../components/Icon'
+import PasswordInput from '../../components/PasswordInput'
 import { useAuth } from '../../hooks/useAuth'
 import { dashboardPath } from '../../services/authService'
 import {
@@ -148,8 +149,7 @@ function Register() {
 
           <div className="col-12 col-md-6">
             <label htmlFor="reg-password" className="form-label">Password</label>
-            <input type="password" autoComplete="new-password" {...fieldProps('password')} />
-            <div id="reg-password-error" className="invalid-feedback">{errors.password}</div>
+            <PasswordInput autoComplete="new-password" {...fieldProps('password')} error={errors.password} />
             {form.password && (
               <div className="mt-2" aria-live="polite">
                 <div className="progress" style={{ height: 6 }} aria-hidden="true">
@@ -162,8 +162,7 @@ function Register() {
 
           <div className="col-12 col-md-6">
             <label htmlFor="reg-confirm" className="form-label">Confirm password</label>
-            <input type="password" autoComplete="new-password" {...fieldProps('confirm')} />
-            <div id="reg-confirm-error" className="invalid-feedback">{errors.confirm}</div>
+            <PasswordInput autoComplete="new-password" {...fieldProps('confirm')} error={errors.confirm} />
           </div>
 
           {/* ---------- CNIC + gender ---------- */}

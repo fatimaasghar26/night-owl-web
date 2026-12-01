@@ -58,11 +58,15 @@ function SosLog() {
 
   async function markSeen(a) {
     setBusyId(a.id)
-    await updateAlert(a.id, { seen: true })
-    await reload()
-    refreshCounts()
+    try {
+      await updateAlert(a.id, { seen: true })
+      await reload()
+      refreshCounts()
+      if (preview?.id === a.id) setPreview({ ...a, seen: true })
+    } catch (err) {
+      window.alert(err.message) // rare (e.g. lost connection) — a simple popup is enough
+    }
     setBusyId(null)
-    if (preview?.id === a.id) setPreview({ ...a, seen: true })
   }
 
   // Markers for the preview map: alert point (+ destination if we know it)

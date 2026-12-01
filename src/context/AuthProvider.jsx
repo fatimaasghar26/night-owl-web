@@ -10,12 +10,21 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  // On first load: is a user already logged in (saved in localStorage)?
+  // On first load: do we have a saved token? If so, ask the server who we are.
   useEffect(() => {
     authService
       .getCurrentUser()
       .then(setUser)
       .finally(() => setLoading(false))
+  }, [])
+
+  // If any API call says our login is no longer valid (expired token, blocked or
+  // deleted account), api.js fires this event → treat the user as logged out.
+  // ProtectedRoute then sends them to the Login page.
+  useEffect(() => {
+    const onLoggedOut = () => setUser(null)
+    window.addEventListener('nightowl:logged-out', onLoggedOut)
+    return () => window.removeEventListener('nightowl:logged-out', onLoggedOut)
   }, [])
 
   // Each function calls the service, then remembers the user in state
@@ -42,6 +51,26 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
+  // ---------- Profile page ----------
+  async function updateProfile(changes) {
+    const u = await authService.updateProfile(user.uid, changes)
+    setUser(u) // the navbar name updates straight away
+    return u
+  }
+
+  async function updateSettings(settings) {
+    const u = await authService.updateSettings(user.uid, settings)
+    setUser(u)
+    return u
+  }
+
+  const changePassword = (current, next) => authService.changePassword(user.uid, current, next)
+
+  async function deleteAccount(password) {
+    await authService.deleteAccount(user.uid, password)
+    setUser(null) // the page guard then sends them to Login, which shows the "deleted" message
+  }
+
   const value = {
     user,
     loading,
@@ -50,6 +79,10 @@ export function AuthProvider({ children }) {
     verifyOtp,
     register,
     logout,
+    updateProfile,
+    updateSettings,
+    changePassword,
+    deleteAccount,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

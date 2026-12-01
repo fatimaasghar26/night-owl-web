@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { Line, Doughnut, Bar } from 'react-chartjs-2'
 import { Alert } from 'react-bootstrap'
 import { useAsyncData } from '../../hooks/useAsyncData'
-import { getUsers, getWalkSessions, getWalkRequests, getLiveTracks, getReports, resetDemoData } from '../../services/dataService'
+import { getAdminStats, resetDemoData } from '../../services/dataService'
 import { CHART_COLORS, TOOLTIP, axis } from '../../utils/chartSetup'
 import StatCard from '../../components/StatCard'
 import ChartCard from '../../components/ChartCard'
@@ -14,65 +14,11 @@ import Loading from '../../components/Loading'
 
 const DAYS = 14
 
-// "2026-11-29" style key for grouping by local day
-const dayKey = (date) => {
-  const d = new Date(date)
-  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
-}
-
-// Load and crunch all the numbers in one place
-async function loadDashboard() {
-  const [users, sessions, requests, tracks, reports] = await Promise.all([
-    getUsers(),
-    getWalkSessions(),
-    getWalkRequests(),
-    getLiveTracks(),
-    getReports(),
-  ])
-  const walkers = users.filter((u) => u.role === 'user')
-
-  // ----- walks per day (last 14 days, oldest → newest) -----
-  const days = Array.from({ length: DAYS }, (_, i) => {
-    const d = new Date()
-    d.setHours(0, 0, 0, 0)
-    d.setDate(d.getDate() - (DAYS - 1 - i))
-    return d
-  })
-  const perDay = days.map((d) => ({
-    label: d.toLocaleDateString('en-PK', { day: 'numeric', month: 'short' }),
-    count: sessions.filter((s) => dayKey(s.departAt) === dayKey(d)).length,
-  }))
-
-  // ----- busiest areas: count destinations, keep the top 6 -----
-  const areaCounts = {}
-  requests.forEach((r) => {
-    const area = r.destination.address
-    areaCounts[area] = (areaCounts[area] || 0) + 1
-  })
-  const areas = Object.entries(areaCounts)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-
-  return {
-    kpis: {
-      totalUsers: walkers.length,
-      verified: walkers.filter((u) => u.verified).length,
-      walksToday: perDay.at(-1).count,
-      activeSos: tracks.filter((t) => t.status === 'sos').length,
-      openReports: reports.filter((r) => r.status === 'open').length,
-      blocked: walkers.filter((u) => u.blocked).length,
-    },
-    perDay,
-    gender: {
-      female: walkers.filter((u) => u.gender === 'female').length,
-      male: walkers.filter((u) => u.gender === 'male').length,
-    },
-    areas,
-  }
-}
-
+// All the numbers come ready-made from GET /api/admin/stats, where MongoDB
+// counts and groups them (aggregation pipelines). The browser only draws them:
+//   { kpis, perDay: [{ label, count }], gender: { female, male }, areas: [[name, count]] }
 function AdminDashboard() {
-  const { data, loading, error } = useAsyncData(loadDashboard)
+  const { data, loading, error } = useAsyncData(getAdminStats)
   const [resetting, setResetting] = useState(false)
 
   if (loading) return <Loading message="Crunching the numbers…" />
@@ -85,8 +31,13 @@ function AdminDashboard() {
   async function handleReset() {
     if (!window.confirm('Reset all demo data? Changes you made (users, reports, alerts) will be lost.')) return
     setResetting(true)
-    await resetDemoData()
-    window.location.reload()
+    try {
+      await resetDemoData()
+      window.location.reload()
+    } catch (err) {
+      window.alert(err.message)
+      setResetting(false)
+    }
   }
 
   // ---------- Chart 1: walks per day (line) ----------

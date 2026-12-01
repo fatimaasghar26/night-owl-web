@@ -1,0 +1,245 @@
+// auth.controller.js — what each /api/auth route does.
+// Same rules as the website, because both use src/utils/validation.js.
+//
+// Every login-type route answers with { token, user }. The website stores the token
+// and sends it back as "Authorization: Bearer <token>" on later requests.
+import crypto from 'node:crypto'
+import bcrypt from 'bcryptjs'
+import { User, Contact, OtpCode } from '../models/index.js'
+import { signToken } from '../utils/tokens.js'
+import { HttpError, validationError } from '../utils/httpError.js'
+import {
+  validateName,
+  validateUniEmail,
+  validatePassword,
+  validatePhone,
+  validateCnic,
+  genderFromCnic,
+} from '../../../src/utils/validation.js'
+
+const SALT_ROUNDS = 10 // bcrypt work factor: higher = slower to crack
+const OTP_MINUTES = 5
+const OTP_MAX_ATTEMPTS = 5
+const WEBSITE_ROLES = ['guardian', 'admin']
+
+// Used when the email doesn't exist, so a wrong email takes as long as a wrong password
+// (otherwise attackers could time the response to discover which emails are registered)
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', SALT_ROUNDS)
+
+const authResponse = (user) => ({ token: signToken(user), user })
+
+// Blocked accounts can't log in, and the chosen role (Guardian / Admin) must match
+function checkCanLogIn(user, role) {
+  if (user.blocked) throw new HttpError(403, 'This account has been blocked. Please contact the Night Owl team.')
+  if (role && user.role !== role) {
+    throw new HttpError(403, `This account is not registered as ${role === 'admin' ? 'an Admin' : 'a Guardian'}.`)
+  }
+}
+
+// Show OTP codes in the response only in development (there is no SMS service yet)
+function otpDemoMode() {
+  if (process.env.OTP_DEMO_MODE) return process.env.OTP_DEMO_MODE === 'true'
+  return process.env.NODE_ENV !== 'production'
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/auth/register   { name, email, password, cnic, genderConfirmed }
+// ---------------------------------------------------------------------------
+export async function register(req, res) {
+  const { name = '', email = '', password = '', cnic = '', genderConfirmed } = req.body
+  validationError({
+    name: validateName(name),
+    email: validateUniEmail(email),
+    password: validatePassword(password),
+    cnic: validateCnic(cnic),
+    genderConfirmed: genderConfirmed === true ? '' : 'Please confirm the detected gender.',
+  })
+
+  const cleanEmail = email.trim().toLowerCase()
+  if (await User.exists({ email: cleanEmail })) {
+    throw new HttpError(409, 'An account with this email already exists. Please log in instead.', {
+      email: 'An account with this email already exists.',
+    })
+  }
+
+  const digits = cnic.replace(/\D/g, '')
+  const user = await User.create({
+    name,
+    email: cleanEmail,
+    organization: cleanEmail.split('@')[1], // e.g. "cuiwah.edu.pk"
+    verified: true, // the .edu.pk email counts as verified for now
+    verifiedVia: 'email',
+    gender: genderFromCnic(digits),
+    cnicLast4: digits.slice(-4), // PRIVACY: the full CNIC is never stored
+    role: 'guardian', // only guardians can sign up on the website
+    passwordHash: await bcrypt.hash(password, SALT_ROUNDS),
+  })
+
+  // If a walker already added this email to their trusted circle, connect them now
+  await Contact.updateMany({ email: cleanEmail, linkedUid: null }, { linkedUid: user._id })
+
+  res.status(201).json(authResponse(user))
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/auth/login   { email, password, role }
+// ---------------------------------------------------------------------------
+export async function login(req, res) {
+  const { email = '', password = '', role } = req.body
+  validationError({
+    email: email ? '' : 'Please enter your email address.',
+    password: password ? '' : 'Please enter your password.',
+  })
+
+  const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+passwordHash')
+  const passwordOk = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH)
+  // Same message for "no such email" and "wrong password"
+  if (!user || !user.passwordHash || !passwordOk) throw new HttpError(401, 'Incorrect email or password.')
+
+  checkCanLogIn(user, role)
+  res.json(authResponse(user))
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/auth/otp/request   { phone, role }  → sends (or, in demo mode, returns) a 6-digit code
+// ---------------------------------------------------------------------------
+export async function requestOtp(req, res) {
+  const { phone = '', role } = req.body
+  validationError({
+    phone: validatePhone(phone),
+    role: WEBSITE_ROLES.includes(role) ? '' : 'Please choose Guardian or Admin.',
+  })
+
+  const user = await User.findOne({ phone }).select('+passwordHash')
+  if (!user || !user.passwordHash) {
+    throw new HttpError(404, 'No account is registered with this phone number.', { phone: 'No account uses this number.' })
+  }
+  checkCanLogIn(user, role)
+
+  const code = crypto.randomInt(100000, 1000000).toString() // secure random, 6 digits
+  await OtpCode.findByIdAndUpdate(
+    phone,
+    {
+      codeHash: await bcrypt.hash(code, 8),
+      role,
+      attempts: 0,
+      expiresAt: new Date(Date.now() + OTP_MINUTES * 60000),
+    },
+    { upsert: true }, // create it, or replace the old code for this phone
+  )
+
+  // A real SMS service (e.g. Twilio) would send `code` to the phone here.
+  res.json({
+    message: `A 6-digit code was sent to ${phone}.`,
+    expiresInMinutes: OTP_MINUTES,
+    ...(otpDemoMode() ? { demoCode: code } : {}),
+  })
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/auth/otp/verify   { phone, code, role }
+// ---------------------------------------------------------------------------
+export async function verifyOtp(req, res) {
+  const { phone = '', code = '', role } = req.body
+  validationError({ code: /^\d{6}$/.test(code) ? '' : 'Enter the 6-digit code.' })
+
+  const otp = await OtpCode.findById(phone)
+  if (!otp || otp.expiresAt < new Date()) throw new HttpError(400, 'This code has expired. Please request a new one.')
+  if (otp.attempts >= OTP_MAX_ATTEMPTS) {
+    await otp.deleteOne()
+    throw new HttpError(429, 'Too many wrong codes. Please request a new one.')
+  }
+  if (!(await bcrypt.compare(code, otp.codeHash))) {
+    otp.attempts += 1
+    await otp.save()
+    throw new HttpError(400, 'Incorrect code. Please check and try again.', { code: 'Incorrect code.' })
+  }
+  await otp.deleteOne() // a code works only once
+
+  const user = await User.findOne({ phone })
+  if (!user) throw new HttpError(404, 'This account no longer exists.')
+  checkCanLogIn(user, role || otp.role)
+  res.json(authResponse(user))
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/auth/logout — tokens can't be "deleted" on the server; the website
+// simply forgets its token. (Kept so the website has one clear call to make.)
+// ---------------------------------------------------------------------------
+export function logout(req, res) {
+  res.status(204).end()
+}
+
+// ===========================================================================
+// Below: the logged-in user's own account (requireAuth has set req.user)
+// ===========================================================================
+
+// GET /api/auth/me
+export function getMe(req, res) {
+  res.json({ user: req.user })
+}
+
+// PATCH /api/auth/me   { name, phone, organization }  (email, gender, CNIC can't change)
+export async function updateMe(req, res) {
+  const { name = req.user.name, phone = '', organization = '' } = req.body
+  validationError({
+    name: validateName(name),
+    phone: phone ? validatePhone(phone) : '', // phone is optional
+  })
+  if (phone && (await User.exists({ phone, _id: { $ne: req.user._id } }))) {
+    throw new HttpError(409, 'Another account already uses this phone number.', { phone: 'This number is already in use.' })
+  }
+
+  req.user.set({ name: name.trim(), phone, organization: organization.trim() })
+  await req.user.save()
+  res.json({ user: req.user })
+}
+
+// PATCH /api/auth/me/settings   { sosEmail, sosSms, overdueAlerts, weeklySummary }
+export async function updateSettings(req, res) {
+  const allowed = ['sosEmail', 'sosSms', 'overdueAlerts', 'weeklySummary']
+  for (const key of allowed) {
+    if (typeof req.body[key] === 'boolean') req.user.settings[key] = req.body[key]
+  }
+  await req.user.save()
+  res.json({ user: req.user })
+}
+
+// PATCH /api/auth/password   { currentPassword, newPassword }
+export async function changePassword(req, res) {
+  const { currentPassword = '', newPassword = '' } = req.body
+  const user = await User.findById(req.user._id).select('+passwordHash')
+  if (!user.passwordHash || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    // 400, not 401: the user is still logged in, only this form is wrong
+    throw new HttpError(400, 'That password is incorrect.', { currentPassword: 'That password is incorrect.' })
+  }
+  validationError({
+    newPassword:
+      validatePassword(newPassword) ||
+      (newPassword === currentPassword ? 'Choose a password different from your current one.' : ''),
+  })
+
+  user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS)
+  user.passwordChangedAt = new Date() // logs out other devices (see middleware/auth.js)
+  await user.save()
+  // A fresh token so THIS device stays logged in
+  res.json({ message: 'Your password has been changed.', token: signToken(user) })
+}
+
+// DELETE /api/auth/me   { password }
+export async function deleteMe(req, res) {
+  const { password = '' } = req.body
+  const user = await User.findById(req.user._id).select('+passwordHash')
+  if (!user.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
+    throw new HttpError(400, 'That password is incorrect.', { password: 'That password is incorrect.' })
+  }
+  // Never leave Night Owl without an admin
+  if (user.role === 'admin' && (await User.countDocuments({ role: 'admin' })) === 1) {
+    throw new HttpError(409, 'You are the only admin. Make another user an admin before deleting this account.')
+  }
+
+  // Walkers keep the contact (name + phone), but it's no longer linked to a website account
+  await Contact.updateMany({ linkedUid: user._id }, { linkedUid: null })
+  await user.deleteOne()
+  res.status(204).end()
+}

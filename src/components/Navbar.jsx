@@ -78,6 +78,9 @@ function Navbar() {
                 <NavDropdown.Item as={Link} to={dashboardPath(user.role)}>
                   My dashboard
                 </NavDropdown.Item>
+                <NavDropdown.Item as={Link} to="/profile">
+                  My profile &amp; settings
+                </NavDropdown.Item>
                 <NavDropdown.Item as="button" onClick={handleLogout}>
                   Log out
                 </NavDropdown.Item>

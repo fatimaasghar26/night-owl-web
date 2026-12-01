@@ -384,3 +384,28 @@
     gap: 0.6rem;
   }
 }
+
+/* ---------- Profile page ---------- */
+.profile-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--no-olive);
+  color: var(--no-cream);
+  font-size: 2rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.profile-summary .person-details {
+  font-size: 0.9rem;
+}
+.danger-zone {
+  border: 2px solid var(--no-danger);
+  background-color: #F6E7DF; /* light red-beige, dark text stays readable */
+}
+/* Show/Hide button next to password fields */
+.password-toggle {
+  min-width: 4.5rem;
+}

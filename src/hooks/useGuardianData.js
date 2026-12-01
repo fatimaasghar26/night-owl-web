@@ -3,56 +3,27 @@
 //              each with their current live track (or null)
 //   alerts   → SOS / overdue alerts for those people (newest first)
 //   sessions → their walk sessions (newest first), for Walk History
+// The server does the filtering (GET /api/guardian/overview), so a guardian never
+// even receives data about walkers who didn't add them.
 // It refreshes every few seconds so statuses stay "live", and returns reload()
 // so a page can refresh right after it changes something.
 import { useState, useEffect, useCallback } from 'react'
-import { getContactsLinkedTo, getUsers, getLiveTracks, getAlerts, getWalkSessions } from '../services/dataService'
+import { getGuardianOverview } from '../services/dataService'
 
 const REFRESH_MS = 5000
-const newestFirst = (field) => (a, b) => new Date(b[field]) - new Date(a[field])
 
 export function useGuardianData(guardianUid) {
   const [state, setState] = useState({ loading: true, error: '', people: [], alerts: [], sessions: [] })
 
   const reload = useCallback(async () => {
     try {
-      // Load the collections at the same time (in parallel)
-      const [contacts, users, tracks, alerts, sessions] = await Promise.all([
-        getContactsLinkedTo(guardianUid),
-        getUsers(),
-        getLiveTracks(),
-        getAlerts(),
-        getWalkSessions(),
-      ])
-
-      const people = contacts.map((contact) => {
-        const walker = users.find((u) => u.uid === contact.ownerUid)
-        // their most recent live track, if any
-        const track = tracks.filter((t) => t.ownerUid === contact.ownerUid).sort(newestFirst('updatedAt'))[0] || null
-        return {
-          uid: contact.ownerUid,
-          name: walker?.name || 'Unknown user',
-          phone: walker?.phone || '',
-          gender: walker?.gender,
-          relation: contact.relation, // what the walker calls this guardian, e.g. "Mother"
-          track,
-        }
-      })
-
-      const uids = new Set(people.map((p) => p.uid))
-      setState({
-        loading: false,
-        error: '',
-        people,
-        alerts: alerts.filter((a) => uids.has(a.uid)).sort(newestFirst('createdAt')),
-        sessions: sessions
-          .filter((s) => s.participants.some((uid) => uids.has(uid)))
-          .sort(newestFirst('departAt')),
-      })
-    } catch {
-      setState((prev) => ({ ...prev, loading: false, error: 'Could not load your dashboard. Please refresh the page.' }))
+      const { people, alerts, sessions } = await getGuardianOverview()
+      setState({ loading: false, error: '', people, alerts, sessions })
+    } catch (err) {
+      setState((prev) => ({ ...prev, loading: false, error: err.message || 'Could not load your dashboard.' }))
     }
-  }, [guardianUid])
+    // guardianUid: reload when a different guardian logs in
+  }, [guardianUid]) // oxlint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     // reload() is async: it only sets state after the data arrives, so this is safe

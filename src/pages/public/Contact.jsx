@@ -1,10 +1,10 @@
 // Contact.jsx — feedback form with full client-side validation.
-// Flow: user types → we validate on blur and on submit → save via feedbackService → show success.
+// Flow: user types → we validate on blur and on submit → save to MongoDB via dataService (POST /api/feedback) → show success.
 import { useState, useRef, useEffect } from 'react'
 import { Alert, Spinner } from 'react-bootstrap'
 import PageHeader from '../../components/PageHeader'
 import Icon from '../../components/Icon'
-import { submitFeedback } from '../../services/feedbackService'
+import { submitFeedback } from '../../services/dataService'
 import { validateName, validateEmail, validateRequired } from '../../utils/validation'
 
 const SUBJECTS = ['General feedback', 'Report a problem', 'Partnership with my university', 'Other']
@@ -29,6 +29,7 @@ function Contact() {
   const [touched, setTouched] = useState({}) // which fields the user has visited
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [sendError, setSendError] = useState('') // e.g. server unreachable
   const successRef = useRef(null) // points at the success message box
 
   // When the success message appears, move focus to it:
@@ -66,12 +67,22 @@ function Contact() {
     }
 
     setSubmitting(true)
-    await submitFeedback(form)
+    setSendError('')
+    try {
+      await submitFeedback(form) // saved in MongoDB (collection "feedback")
+      setSuccess(true)
+      setForm(EMPTY_FORM)
+      setTouched({})
+      setErrors({})
+    } catch (err) {
+      // Show the server's per-field messages under the inputs, plus a banner
+      if (err.fields) {
+        setErrors((prev) => ({ ...prev, ...err.fields }))
+        setTouched({ name: true, email: true, subject: true, message: true, rating: true })
+      }
+      setSendError(err.message)
+    }
     setSubmitting(false)
-    setSuccess(true)
-    setForm(EMPTY_FORM)
-    setTouched({})
-    setErrors({})
   }
 
   // Show an error only after the field was touched
@@ -86,6 +97,11 @@ function Contact() {
           {/* ---------- Form ---------- */}
           <div className="col-12 col-lg-8">
             <div className="owl-card">
+              {sendError && (
+                <Alert variant="danger" dismissible onClose={() => setSendError('')} role="alert">
+                  {sendError}
+                </Alert>
+              )}
               {success && (
                 <Alert
                   ref={successRef}

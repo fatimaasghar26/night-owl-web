@@ -16,6 +16,7 @@ const TITLES = [
   ['/safety', 'Safety Tips & Helplines'],
   ['/about', 'About Us'],
   ['/contact', 'Contact & Feedback'],
+  ['/profile', 'My profile'],
   ['/login', 'Log in'],
   ['/register', 'Create an account'],
   ['/guardian/track', 'Live tracking'],

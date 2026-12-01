@@ -1,0 +1,23 @@
+// Alert.js — collection "alerts": an SOS press or a missed arrival check.
+import mongoose from 'mongoose'
+import { stringId, pointSchema, jsonOptions } from './shared.js'
+
+const alertSchema = new mongoose.Schema(
+  {
+    _id: stringId,
+    type: { type: String, enum: ['sos', 'overdue'], required: true },
+    uid: { type: String, ref: 'User', required: true },
+    name: { type: String, required: true },
+    sessionId: { type: String, ref: 'WalkSession', default: null },
+    trackId: { type: String, ref: 'LiveTrack', default: null },
+    location: { type: pointSchema, required: true },
+    createdAt: { type: Date, default: Date.now },
+    seen: { type: Boolean, default: false },
+  },
+  { toJSON: jsonOptions() },
+)
+
+alertSchema.index({ uid: 1, createdAt: -1 }) // a guardian's alerts, newest first
+alertSchema.index({ seen: 1 }) // unseen counters
+
+export default mongoose.model('Alert', alertSchema, 'alerts')

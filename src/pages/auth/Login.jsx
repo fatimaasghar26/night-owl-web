@@ -8,8 +8,9 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Tabs, Tab, Alert, Spinner } from 'react-bootstrap'
 import AuthLayout from '../../components/AuthLayout'
 import RolePicker from '../../components/RolePicker'
+import PasswordInput from '../../components/PasswordInput'
 import { useAuth } from '../../hooks/useAuth'
-import { dashboardPath } from '../../services/authService'
+import { dashboardPath, peekFlashMessage, clearFlashMessage } from '../../services/authService'
 import { DEMO_ACCOUNTS } from '../../data/mockData'
 import { validateUniEmail, validatePhone, formatPhone } from '../../utils/validation'
 
@@ -27,7 +28,6 @@ function Login() {
   // Email tab
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
   const [emailErrors, setEmailErrors] = useState({})
 
   // Phone tab
@@ -37,6 +37,12 @@ function Login() {
   const [demoCode, setDemoCode] = useState('') // shown on screen because there is no real SMS
   const [phoneErrors, setPhoneErrors] = useState({})
   const [resendIn, setResendIn] = useState(0)
+
+  // One-time message left by another page, e.g. "Your account has been deleted."
+  const [flash] = useState(peekFlashMessage)
+  useEffect(() => {
+    clearFlashMessage() // shown once only
+  }, [])
 
   // Countdown for "Resend code" (ticks once per second while > 0)
   useEffect(() => {
@@ -133,6 +139,12 @@ function Login() {
 
   return (
     <AuthLayout title="Welcome back" subtitle="Log in to follow your loved ones or manage Night Owl.">
+      {flash && (
+        <Alert variant="success" role="status">
+          {flash}
+        </Alert>
+      )}
+
       <RolePicker value={role} onChange={setRole} />
 
       {serverError && (
@@ -171,27 +183,16 @@ function Login() {
 
             <div className="mb-4">
               <label htmlFor="login-password" className="form-label">Password</label>
-              <div className="input-group has-validation">
-                <input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  className={`form-control ${emailErrors.password ? 'is-invalid' : ''}`}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  aria-invalid={Boolean(emailErrors.password)}
-                  aria-describedby="login-password-error"
-                />
-                <button
-                  type="button"
-                  className="btn btn-outline-primary"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-pressed={showPassword}
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
-                <div id="login-password-error" className="invalid-feedback">{emailErrors.password}</div>
-              </div>
+              <PasswordInput
+                id="login-password"
+                autoComplete="current-password"
+                className={`form-control ${emailErrors.password ? 'is-invalid' : ''}`}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={Boolean(emailErrors.password)}
+                aria-describedby="login-password-error"
+                error={emailErrors.password}
+              />
             </div>
 
             <button type="submit" className="btn btn-primary btn-lg w-100" disabled={submitting}>
@@ -227,9 +228,12 @@ function Login() {
             </form>
           ) : (
             <form onSubmit={handleVerify} noValidate>
-              <Alert variant="info" className="small">
-                Demo mode — no real SMS is sent. Your code is <strong className="fs-6">{demoCode}</strong>
-              </Alert>
+              {/* The server only returns the code in demo mode (no SMS service yet) */}
+              {demoCode && (
+                <Alert variant="info" className="small">
+                  Demo mode — no real SMS is sent. Your code is <strong className="fs-6">{demoCode}</strong>
+                </Alert>
+              )}
               <p className="mb-3">
                 Code sent to <strong>{phone}</strong>.{' '}
                 <button type="button" className="btn btn-link p-0 align-baseline" onClick={changeNumber}>

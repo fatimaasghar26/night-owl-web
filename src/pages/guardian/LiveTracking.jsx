@@ -1,65 +1,57 @@
 // LiveTracking.jsx — live map of one walker.
 //
 // Shows: start point, destination, the planned route (dashed) and the path walked so far (solid).
-// SIMULATION: there is no real phone sending GPS, so while the status is "walking",
-// a setInterval moves the walker ~60 m towards the destination every 3 seconds and
-// saves the new location through dataService (like the app would write to Firebase).
-// When they reach the destination the status becomes "arrived".
-import { useState, useEffect, useRef } from 'react'
+// SIMULATION: there is no real phone sending GPS yet, so while the status is "walking",
+// a setInterval asks the server every 3 seconds to move the walker ~60 m (demo mode).
+// The SERVER applies the real rules — within 50 m → "arrived"; past the expected
+// time → "overdue" + an alert — exactly what it will do when the phone app sends GPS.
+import { useState, useEffect } from 'react'
 import { Link, useParams, useOutletContext } from 'react-router-dom'
-import { Modal, Form } from 'react-bootstrap'
-import {
-  getLiveTrackById,
-  getWalkSessionById,
-  updateLiveTrack,
-  updateWalkSessionMember,
-  updateAlert,
-  createAlert,
-  resetDemoData,
-} from '../../services/dataService'
+import { Modal, Form, Alert } from 'react-bootstrap'
+import { getGuardianTrack, markTrackSafe, stepDemoTrack, resetDemoData } from '../../services/dataService'
 import MapView from '../../components/MapView'
 import StatusBadge from '../../components/StatusBadge'
 import AlertBanner from '../../components/AlertBanner'
 import Loading from '../../components/Loading'
 import EmptyState from '../../components/EmptyState'
 import Icon from '../../components/Icon'
-import { distanceKm, formatDistance, moveTowards, toLatLng } from '../../utils/geo'
+import { distanceKm, formatDistance, toLatLng } from '../../utils/geo'
 import { formatTime, arrivalText, timeAgo, initials } from '../../utils/format'
 
-const TICK_MS = 3000 // how often the simulated phone sends a location
-const STEP_METERS = 60 // how far the walker moves each tick (sped up for the demo)
+const TICK_MS = 3000 // how often the simulated phone "sends" a location
 
 function LiveTracking() {
   const { trackId } = useParams()
-  const { people, alerts, loading: peopleLoading, reload } = useOutletContext()
+  const { reload } = useOutletContext()
 
   const [track, setTrack] = useState(null)
   const [start, setStart] = useState(null) // where the walk began (from walk_sessions)
   const [trail, setTrail] = useState([]) // [[lat, lng], ...] path walked so far
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('') // e.g. server unreachable
   const [simulate, setSimulate] = useState(true)
   const [follow, setFollow] = useState(true)
   const [confirmSafe, setConfirmSafe] = useState(false)
 
-  // The interval callback needs the latest track, so we keep it in a ref too
-  const trackRef = useRef(null)
-  useEffect(() => {
-    trackRef.current = track
-  }, [track])
-
-  // ---------- Load the track and its session ----------
+  // ---------- Load the track + where it started ----------
+  // The server returns 404 if the walker hasn't added this guardian (privacy rule)
   useEffect(() => {
     let cancelled = false // ignore the result if the user already left the page
     async function load() {
       setLoading(true)
-      const t = await getLiveTrackById(trackId)
-      const session = t ? await getWalkSessionById(t.sessionId) : null
-      if (cancelled) return
-      const startPoint = session?.members[t?.ownerUid]?.start || null
-      setTrack(t)
-      setStart(startPoint)
-      setTrail(t && startPoint ? [toLatLng(startPoint), toLatLng(t.location)] : [])
-      setLoading(false)
+      try {
+        const { track: t, start: s } = await getGuardianTrack(trackId)
+        if (cancelled) return
+        setTrack(t)
+        setStart(s)
+        setTrail(s ? [toLatLng(s), toLatLng(t.location)] : [toLatLng(t.location)])
+      } catch (err) {
+        if (!cancelled) {
+          setTrack(null)
+          setError(err.status === 404 ? '' : err.message) // 404 → "Walk not found" screen
+        }
+      }
+      if (!cancelled) setLoading(false)
     }
     load()
     return () => {
@@ -73,73 +65,48 @@ function LiveTracking() {
     if (!isWalking || !simulate) return
 
     const timer = setInterval(async () => {
-      const t = trackRef.current
-      if (!t) return
-      const remaining = distanceKm(t.location, t.destination)
-      let status = 'walking'
-      let location
-
-      if (remaining <= 0.05) {
-        // within 50 m → arrived
-        location = { lat: t.destination.lat, lng: t.destination.lng }
-        status = 'arrived'
-      } else {
-        location = moveTowards(t.location, t.destination, STEP_METERS)
-        // arrival check: still walking after the expected time → overdue
-        if (Date.now() > new Date(t.expectedArrivalAt).getTime()) status = 'overdue'
+      try {
+        const updated = await stepDemoTrack(trackId) // the server moves, saves and checks arrival
+        setTrack(updated)
+        setTrail((prev) => [...prev, toLatLng(updated.location)])
+        if (updated.status !== 'walking') reload() // arrived / overdue → refresh badges & overview
+      } catch (err) {
+        setSimulate(false) // e.g. demo mode off on this server — stop trying
+        setError(err.message)
       }
-
-      const changes = { location, status, updatedAt: new Date().toISOString() }
-      setTrack({ ...t, ...changes })
-      setTrail((prev) => [...prev, toLatLng(location)])
-
-      // Save — the same write the mobile app would make to Firebase
-      await updateLiveTrack(t.id, changes)
-      if (status === 'arrived') await updateWalkSessionMember(t.sessionId, t.ownerUid, { arrived: true, location })
-      if (status === 'overdue') {
-        await createAlert({
-          type: 'overdue',
-          uid: t.ownerUid,
-          name: t.ownerName,
-          sessionId: t.sessionId,
-          trackId: t.id,
-          location,
-          createdAt: changes.updatedAt,
-          seen: false,
-        })
-      }
-      reload() // refresh the overview numbers / alert badge
     }, TICK_MS)
 
     return () => clearInterval(timer) // stop when leaving the page or pausing
-  }, [isWalking, simulate, reload])
+  }, [isWalking, simulate, trackId, reload])
 
   // ---------- "Mark as safe" (after the guardian has reached them) ----------
   async function markSafe() {
-    const changes = { status: 'safe', updatedAt: new Date().toISOString() }
-    await updateLiveTrack(track.id, changes)
-    // mark this walk's alerts as seen
-    await Promise.all(alerts.filter((a) => a.trackId === track.id && !a.seen).map((a) => updateAlert(a.id, { seen: true })))
-    setTrack({ ...track, ...changes })
+    try {
+      setTrack(await markTrackSafe(track.id)) // the server also marks this walk's alerts as seen
+      reload()
+    } catch (err) {
+      setError(err.message)
+    }
     setConfirmSafe(false)
-    reload()
   }
 
   // ---------- Demo: put every walk back to its starting state ----------
   async function resetDemo() {
-    await resetDemoData()
-    window.location.reload() // simplest way to reload every piece of data
+    try {
+      await resetDemoData()
+      window.location.reload() // simplest way to reload every piece of data
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   // ---------- Render ----------
-  if (loading || peopleLoading) return <Loading message="Loading live location…" />
+  if (loading) return <Loading message="Loading live location…" />
 
-  // Only show tracks of people who added this guardian
-  const person = track && people.find((p) => p.uid === track.ownerUid)
-  if (!track || !person) {
+  if (!track) {
     return (
-      <EmptyState icon="mapPin" title="Walk not found">
-        <p>This walk doesn't exist, or the walker hasn't added you to their trusted circle.</p>
+      <EmptyState icon="mapPin" title={error ? "Couldn't load this walk" : 'Walk not found'}>
+        <p>{error || "This walk doesn't exist, or the walker hasn't added you to their trusted circle."}</p>
         <Link to="/guardian" className="btn btn-primary">Back to overview</Link>
       </EmptyState>
     )
@@ -167,6 +134,12 @@ function LiveTracking() {
       <Link to="/guardian" className="back-link d-inline-flex align-items-center gap-1 mb-3">
         ← Back to overview
       </Link>
+
+      {error && (
+        <Alert variant="warning" dismissible onClose={() => setError('')}>
+          {error}
+        </Alert>
+      )}
 
       {emergency && (
         <AlertBanner status={status} name={track.ownerName} phone={track.ownerPhone} since={track.updatedAt}>

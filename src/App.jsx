@@ -31,6 +31,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
 const UsersManagement = lazy(() => import('./pages/admin/UsersManagement'))
 const Reports = lazy(() => import('./pages/admin/Reports'))
 const SosLog = lazy(() => import('./pages/admin/SosLog'))
+const Profile = lazy(() => import('./pages/Profile'))
 
 function App() {
   return (
@@ -48,6 +49,11 @@ function App() {
             {/* ---------- B. Authentication ---------- */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+
+            {/* ---------- My profile (any logged-in user, so no roles list) ---------- */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/profile" element={<Profile />} />
+            </Route>
 
             {/* ---------- C. Guardian dashboard (guardians only) ---------- */}
             {/* ProtectedRoute checks the role, GuardianLayout loads the data + tabs */}

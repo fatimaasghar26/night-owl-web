@@ -25,7 +25,7 @@ function Reports() {
   const [status, setStatus] = useState('open')
   const [busyId, setBusyId] = useState(null)
   const [blocking, setBlocking] = useState(null) // report whose user we're about to block
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState({ type: '', text: '' })
 
   if (loading) return <Loading message="Loading reports…" />
   if (error) return <Alert variant="danger">{error}</Alert>
@@ -36,35 +36,53 @@ function Reports() {
   const visible = reports.filter((r) => status === 'all' || r.status === status)
   const countOf = (s) => reports.filter((r) => r.status === s).length
 
-  async function setReportStatus(report, newStatus) {
-    setBusyId(report.id)
-    await updateReport(report.id, { status: newStatus })
-    await reload()
-    refreshCounts()
+  // Save → reload → show a green message, or the server's error in red
+  async function run(reportId, action, successText) {
+    setBusyId(reportId)
+    try {
+      await action()
+      await reload()
+      refreshCounts()
+      setMessage({ type: 'success', text: successText })
+    } catch (err) {
+      setMessage({ type: 'danger', text: err.message })
+    }
     setBusyId(null)
-    setMessage(`Report against ${nameOf(report.reportedUid)} marked as ${newStatus}.`)
   }
+
+  const setReportStatus = (report, newStatus) =>
+    run(
+      report.id,
+      () => updateReport(report.id, { status: newStatus }),
+      `Report against ${nameOf(report.reportedUid)} marked as ${newStatus}.`,
+    )
 
   // Block the reported user AND resolve the report in one go
   async function blockAndResolve() {
     const report = blocking
-    setBusyId(report.id)
-    await updateUser(report.reportedUid, { blocked: true })
-    await updateReport(report.id, { status: 'resolved' })
-    await reload()
-    refreshCounts()
-    setBusyId(null)
+    await run(
+      report.id,
+      async () => {
+        await updateUser(report.reportedUid, { blocked: true })
+        await updateReport(report.id, { status: 'resolved' })
+      },
+      `${nameOf(report.reportedUid)} has been blocked and the report resolved.`,
+    )
     setBlocking(null)
-    setMessage(`${nameOf(report.reportedUid)} has been blocked and the report resolved.`)
   }
 
   return (
     <section aria-labelledby="reports-title">
       <h2 id="reports-title" className="h4 mb-3">User reports</h2>
 
-      {message && (
-        <Alert variant="success" dismissible onClose={() => setMessage('')} role="status">
-          {message}
+      {message.text && (
+        <Alert
+          variant={message.type}
+          dismissible
+          onClose={() => setMessage({ type: '', text: '' })}
+          role={message.type === 'danger' ? 'alert' : 'status'}
+        >
+          {message.text}
         </Alert>
       )}
 

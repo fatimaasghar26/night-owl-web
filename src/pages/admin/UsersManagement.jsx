@@ -60,7 +60,7 @@ function UsersManagement() {
   const [form, setForm] = useState(null) // { user } for edit, { user: null } for add
   const [confirm, setConfirm] = useState(null) // { action: 'delete' | 'block', user }
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState({ type: '', text: '' }) // success or error banner
 
   if (loading) return <Loading message="Loading users…" />
   if (error) return <Alert variant="danger">{error}</Alert>
@@ -97,13 +97,18 @@ function UsersManagement() {
   }
 
   // ---------- Actions (each one: save → reload table → show message) ----------
+  // If the server refuses (e.g. "You can't block yourself"), show its message in red.
   async function run(action, successText) {
     setBusy(true)
-    await action()
-    await reload()
-    refreshCounts()
+    try {
+      await action()
+      await reload()
+      refreshCounts()
+      setMessage({ type: 'success', text: successText })
+    } catch (err) {
+      setMessage({ type: 'danger', text: err.message })
+    }
     setBusy(false)
-    setMessage(successText)
   }
 
   const verify = (u) => run(() => updateUser(u.uid, { verified: true }), `${u.name} is now verified.`)
@@ -116,15 +121,14 @@ function UsersManagement() {
     setConfirm(null)
   }
 
+  // Errors here are NOT caught: UserFormModal catches them and shows them inside the form
+  // (e.g. "That email is already in use." under the Email field)
   async function saveUser(values) {
-    if (form.user) {
-      await run(() => updateUser(form.user.uid, values), `${values.name} was updated.`)
-    } else {
-      await run(
-        () => createUser({ ...values, walksCompleted: 0, blocked: false, createdAt: new Date().toISOString() }),
-        `${values.name} was added.`,
-      )
-    }
+    if (form.user) await updateUser(form.user.uid, values)
+    else await createUser(values)
+    await reload()
+    refreshCounts()
+    setMessage({ type: 'success', text: `${values.name} was ${form.user ? 'updated' : 'added'}.` })
     setForm(null)
   }
 
@@ -143,9 +147,14 @@ function UsersManagement() {
         </button>
       </div>
 
-      {message && (
-        <Alert variant="success" dismissible onClose={() => setMessage('')} role="status">
-          {message}
+      {message.text && (
+        <Alert
+          variant={message.type}
+          dismissible
+          onClose={() => setMessage({ type: '', text: '' })}
+          role={message.type === 'danger' ? 'alert' : 'status'}
+        >
+          {message.text}
         </Alert>
       )}
 

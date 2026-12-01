@@ -2,7 +2,7 @@
 // If `user` is given we're editing, otherwise creating.
 // Fields match the Firebase "users" document exactly.
 import { useState } from 'react'
-import { Modal, Spinner } from 'react-bootstrap'
+import { Modal, Spinner, Alert } from 'react-bootstrap'
 import { validateName, validateEmail, validatePhone, formatPhone } from '../../utils/validation'
 
 const EMPTY = {
@@ -40,6 +40,7 @@ function UserFormModal({ show, user, onSave, onClose }) {
   const [form, setForm] = useState(() => (user ? { ...EMPTY, ...user } : EMPTY))
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
+  const [serverError, setServerError] = useState('')
 
   function handleChange(e) {
     const { name, value, type, checked } = e.target
@@ -59,13 +60,22 @@ function UserFormModal({ show, user, onSave, onClose }) {
       return
     }
     setSaving(true)
-    await onSave({
-      ...form,
-      name: form.name.trim(),
-      email: form.email.trim().toLowerCase(),
-      organization: form.organization.trim(),
-    })
-    setSaving(false)
+    setServerError('')
+    try {
+      await onSave({
+        ...form,
+        name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
+        organization: form.organization.trim(),
+      })
+      // success → the parent closes this form
+    } catch (err) {
+      // The server's per-field messages go under the matching inputs,
+      // e.g. { email: 'That email is already in use.' }
+      if (err.fields) setErrors((prev) => ({ ...prev, ...err.fields }))
+      setServerError(err.message)
+      setSaving(false)
+    }
   }
 
   // Common props for text inputs
@@ -91,6 +101,11 @@ function UserFormModal({ show, user, onSave, onClose }) {
           <Modal.Title as="h2" className="h5">{editing ? `Edit ${user.name}` : 'Add a new user'}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
+          {serverError && (
+            <Alert variant="danger" role="alert">
+              {serverError}
+            </Alert>
+          )}
           <div className="row g-3">
             <div className="col-12 col-md-6">
               <label htmlFor="uf-name" className="form-label">Full name</label>

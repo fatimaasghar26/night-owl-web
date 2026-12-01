@@ -2,7 +2,8 @@
 // Filters: type, new/seen, and a name search. Each alert can be marked as seen.
 import { useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
-import { updateAlert } from '../../services/dataService'
+import { Alert } from 'react-bootstrap'
+import { markAlertSeen, markAllAlertsSeen } from '../../services/dataService'
 import Loading from '../../components/Loading'
 import EmptyState from '../../components/EmptyState'
 import StatusBadge from '../../components/StatusBadge'
@@ -14,6 +15,7 @@ function Alerts() {
   const [seenFilter, setSeenFilter] = useState('all')
   const [search, setSearch] = useState('')
   const [busyId, setBusyId] = useState(null) // which row is saving
+  const [error, setError] = useState('')
 
   if (loading) return <Loading message="Loading alerts…" />
 
@@ -31,20 +33,34 @@ function Alerts() {
 
   async function markSeen(alert) {
     setBusyId(alert.id)
-    await updateAlert(alert.id, { seen: true })
-    await reload()
+    try {
+      await markAlertSeen(alert.id)
+      await reload()
+    } catch (err) {
+      setError(err.message)
+    }
     setBusyId(null)
   }
 
+  // One request — the server marks all of MY walkers' alerts as seen
   async function markAllSeen() {
     setBusyId('all')
-    await Promise.all(unseen.map((a) => updateAlert(a.id, { seen: true })))
-    await reload()
+    try {
+      await markAllAlertsSeen()
+      await reload()
+    } catch (err) {
+      setError(err.message)
+    }
     setBusyId(null)
   }
 
   return (
     <section aria-labelledby="alerts-title">
+      {error && (
+        <Alert variant="danger" dismissible onClose={() => setError('')}>
+          {error}
+        </Alert>
+      )}
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h2 id="alerts-title" className="h4 mb-0">
           Alerts <span className="text-muted-owl fs-6">({unseen.length} new)</span>

@@ -2,10 +2,14 @@
 
 > **No one walks home alone.**
 
+**Live site:** https://night-owl-web-sooty.vercel.app
+
 Night Owl Web is the website half of **Night Owl**, a safety system that matches people
 (mainly female students and working women in Pakistan) who are walking similar routes at night.
 Walkers use the Flutter mobile app; this website serves the **public**, **guardians**
 (family and friends in a walker's trusted circle) and **administrators**.
+
+It is a full **MERN** application: **M**ongoDB Atlas · **E**xpress · **R**eact · **N**ode.js.
 
 | | |
 | --- | --- |
@@ -16,96 +20,252 @@ Walkers use the Flutter mobile app; this website serves the **public**, **guardi
 
 ---
 
-## 1. Run it
+## 1. How it fits together
 
-You need **Node.js 18 or newer** ([nodejs.org](https://nodejs.org)).
-
-```bash
-npm install      # download the libraries (only the first time)
-npm run dev      # start the site → open http://localhost:5173
+```
+ Browser ──►  React website (Vite)                    src/
+               │  every request goes through src/services/api.js
+               │  with the login token:  Authorization: Bearer <JWT>
+               ▼
+             Express API  /api/...                    server/src/
+               │  checks the token + role, validates input, applies the rules
+               ▼
+             MongoDB Atlas  (database "nightowl")     server/src/models/
 ```
 
-Other commands:
+- **In development** the website runs on `localhost:5173` and the API on `localhost:5050`;
+  Vite forwards every `/api/...` request to the API.
+- **Online** both run on **Vercel** at the same address: the website as static files, and the API as a
+  serverless function (`api/index.js`) in the Mumbai region, next to the Atlas database.
+
+---
+
+## 2. Run it on your computer
+
+You need **Node.js 22 or newer** ([nodejs.org](https://nodejs.org)).
+
+**1. Install** (first time only)
 
 ```bash
-npm run build    # make an optimised version in dist/
-npm run preview  # open that optimised version locally
-npm run lint     # check the code for mistakes (oxlint)
+npm install              # website
+npm run server:install   # API (server/)
 ```
+
+**2. Create `server/.env`** — copy [`server/.env.example`](server/.env.example) and fill in:
+
+| Variable | What it is |
+| --- | --- |
+| `MONGODB_URI` | Your Atlas connection string (Atlas → Cluster → Connect → Drivers), with the database name `/nightowl` before the `?` |
+| `JWT_SECRET` | A long random string that signs login tokens: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
+| `PORT` | `5050` |
+| `CLIENT_URL` | `http://localhost:5173` |
+
+`server/.env` is ignored by git — never commit it.
+
+**3. Load the demo data into the database** (also resets it)
+
+```bash
+cd server
+npm run seed
+```
+
+**4. Start both parts** (two terminals)
+
+```bash
+npm run server   # API → http://localhost:5050/api/health
+npm run dev      # website → http://localhost:5173
+```
+
+Other commands: `npm run build` (production build in `dist/`), `npm run lint` (oxlint).
 
 ### Demo accounts
 
-There is no real backend yet, so the site comes with demo accounts. They are listed — with a
-**Use** button that fills in the form — under **Login → Demo accounts**, and defined in
-[`src/data/mockData.js`](src/data/mockData.js) (`DEMO_ACCOUNTS`).
+The login page has a **Demo accounts** box with a **Use** button that fills in the form. The accounts
+(one admin, two guardians) are defined in [`src/data/mockData.js`](src/data/mockData.js) (`DEMO_ACCOUNTS`)
+and are created by `npm run seed`. Phone login works too: in demo mode the 6-digit code is shown on
+screen, because there is no SMS service yet.
 
-| Role | Log in with |
-| --- | --- |
-| Guardian | Email + password, or phone + OTP (the code is shown on screen — no real SMS) |
-| Admin | Email + password, or phone + OTP |
-
-**Reset demo data:** walks that finish stay finished. To replay the demo, press
-**Reset demo data** (admin dashboard, or the demo controls on any live map). You can also clear
-the site's data in the browser (F12 → Application → Local Storage → delete the `nightowl_…` keys).
+**Before a presentation**, press **Reset demo data** (admin dashboard, or the demo controls on a live
+map). Walk times are set when the data is created, so after a while walkers correctly turn *Overdue*;
+a reset makes everything fresh.
 
 ---
 
-## 2. Features
+## 3. Deployment (free)
+
+| Part | Where | Cost |
+| --- | --- | --- |
+| Website + API | **Vercel** Hobby plan, project `night-owl-web` | Free |
+| Database | **MongoDB Atlas** M0 cluster (AWS Mumbai) | Free |
+
+Every push to `main` on GitHub redeploys automatically. [`vercel.json`](vercel.json) tells Vercel to:
+install both `package.json` files, run the API function in Mumbai (`bom1`), send `/api/...` to
+[`api/index.js`](api/index.js), and serve `index.html` for every other page (so refreshing a page never
+gives a 404).
+
+**Vercel → Settings → Environment Variables**
+
+| Variable | Value |
+| --- | --- |
+| `MONGODB_URI` | Atlas connection string (secret) |
+| `JWT_SECRET` | Long random string (secret) — different from the local one |
+| `DEMO_MODE` | `true` — "Reset demo data" + simulated walking. Set `false` for a real launch |
+| `OTP_DEMO_MODE` | `true` — show OTP codes on screen. Set `false` once an SMS service is connected |
+
+After changing a variable, redeploy (Deployments → ⋯ → Redeploy) — settings only apply to new builds.
+
+**Atlas → Security → Network Access** must allow `0.0.0.0/0`, because Vercel's servers have no fixed
+IP address. The database is still protected by the `nightowl_app` user's password, which can only read
+and write data (no admin rights).
+
+---
+
+## 4. Features
 
 ### A. Public website
-- **Home** — hero with illustration, tagline, *Download App* / *Learn More*, 4-step "How it works",
-  6 feature cards, statistics strip, testimonials carousel, guardian call to action.
-- **How It Works** — step timeline and the matching rules table
+- **Home** — hero, tagline, 4-step "How it works", feature cards, statistics, testimonials carousel.
+- **How It Works** — step timeline and the matching rules
   (same gender · start within 1 km · destination within 1.5 km · depart within 30 min).
-- **Safety Tips & Helplines** — tap-to-call cards for Police **15**, Rescue **1122**, Madadgar **1098**, grouped tips.
+- **Safety Tips & Helplines** — tap-to-call Police **15**, Rescue **1122**, Madadgar **1098**.
 - **About Us** — purpose, problem statement, team, course information.
-- **Contact / Feedback** — full validation, star rating, loading spinner, success message, saved to localStorage.
+- **Contact / Feedback** — validated form, star rating; messages are **saved in MongoDB**.
 
-### B. Authentication (mock)
-- **Login** — Guardian / Admin role choice; *University Email* tab (`.edu.pk` only) and *Phone* tab
-  (`03XX-XXXXXXX`, 6-digit OTP with resend timer).
-- **Register** — CNIC auto-format (`12345-1234567-1`), 13-digit / province-digit check, gender detected
-  from the last digit (odd = male, even = female) with a confirmation checkbox, password strength meter.
-  **Only the last 4 CNIC digits are stored.** Passwords are stored as SHA-256 hashes.
-- **React Context** (`AuthProvider` + `useAuth()`) for the logged-in user;
-  **`ProtectedRoute`** sends logged-out users to Login (and back afterwards) and blocks the wrong role.
+### B. Accounts
+- **Login** — Guardian / Admin role; *University Email* (`.edu.pk`) or *Phone* (`03XX-XXXXXXX` + 6-digit OTP).
+- **Register** — CNIC auto-format and 13-digit check; gender detected from the last digit
+  (odd = male, even = female) and confirmed by the user. **Only the last 4 CNIC digits are stored.**
+- **Show / Hide** button on every password field.
+- **My profile** — edit name, phone and organization; change password; notification settings;
+  delete account (needs the password and typing `DELETE`; the only admin cannot delete themselves).
 
 ### C. Guardian dashboard
-- **Overview** — everyone who added me to their trusted circle with a live status badge
-  (Walking / Arrived safely / SOS / Overdue), destination, partner, expected arrival, last update.
-  Emergencies are shown first in red banners with helpline buttons.
-- **Live Tracking** — Leaflet + OpenStreetMap map with start, destination, planned route and the path
-  walked so far. Movement is **simulated with `setInterval`** (≈60 m every 3 s) and saved through the
-  service layer; on reaching the destination the status becomes *Arrived safely*. SOS / Overdue show a
-  red banner and a *Mark as safe* confirmation.
-- **Alerts** — SOS and overdue alerts with type / new-seen / name filters, *Mark seen*, map links.
-- **Walk History** — past walks with search, status filter and pagination.
+- **Overview** — everyone who added me to their trusted circle, with a live status
+  (Walking / Arrived safely / SOS / Overdue). Emergencies first, in red banners with helpline buttons.
+- **Live Tracking** — Leaflet + OpenStreetMap map with start, destination, planned route and path walked.
+  In demo mode the **server** moves the walker ~60 m every 3 s and applies the real rules
+  (within 50 m → *Arrived*; past the expected time → *Overdue* + alert). SOS / Overdue → *Mark as safe*.
+- **Alerts** — filters, *Mark seen*, *Mark all as seen*.
+- **Walk History** — search, status filter, pagination.
 
 ### D. Admin panel
-- **Dashboard** — KPI cards (total users, verified, walks today, active SOS) and Chart.js charts:
-  walks per day (line), users by gender (doughnut), busiest areas (bar). Every chart has a
-  *Show data table* option.
-- **Users** — search, filters (role, gender, verified / unverified / blocked), sortable columns,
-  pagination, and **full CRUD**: add, view details, edit, verify, block / unblock, delete
-  (risky actions ask for confirmation; admins cannot block or delete themselves).
-- **Reports** — users reporting users; *Resolve*, *Dismiss*, *Block user & resolve*, *Reopen*.
-- **SOS Log** — every alert with filters, pagination and a **map preview** in a modal.
+- **Dashboard** — KPI cards and Chart.js charts (walks per day, users by gender, busiest areas),
+  **calculated inside MongoDB** with aggregation pipelines. Every chart has a data table.
+- **Users** — search, filters, sorting, pagination and full CRUD (add, view, edit, verify, block, delete).
+- **Reports** — resolve, dismiss, block user & resolve, reopen.
+- **SOS Log** — every alert with a map preview.
 
 ### Quality
-- **Responsive** — tested at 360 px (phone), 768 px (tablet) and 1280 px (desktop), no sideways scrolling.
-- **Accessible** — semantic HTML5 landmarks, labelled form fields with linked error messages, a
-  *Skip to main content* link, visible keyboard focus, a unique page title per page, focus moved to the
-  new page after navigation, status shown with icon + text (never colour alone), charts with data tables,
-  `prefers-reduced-motion` respected. Checked with **axe-core: 0 violations on all 17 pages**.
-- **Colour contrast** — all text meets WCAG AA (4.5 : 1). Muted text is `#665F45` (slightly darker than the
-  app's `#7A7356`, which only reaches 3.7 : 1 on beige); chart colours were checked with a
-  colour-blindness validator.
-- **Fast** — the guardian and admin pages are **lazy-loaded** (`React.lazy`), so the map and chart
-  libraries download only when needed (main bundle 822 kB → 408 kB).
+- **Responsive** — 360 px, 768 px and 1280 px tested; no sideways scrolling.
+- **Accessible** — semantic HTML, labelled fields with linked errors, skip link, keyboard focus, page titles,
+  icon + text for every status, data tables for charts. **axe-core: 0 violations on all pages.**
+- **Colour contrast** — all text meets WCAG AA (4.5 : 1); chart colours checked for colour blindness.
+- **Fast** — dashboard pages are lazy-loaded (main bundle 822 kB → 408 kB).
 
 ---
 
-## 3. Screenshots
+## 5. Security
+
+- **Passwords** are hashed with **bcrypt** and never sent back by the API.
+- **JWT login tokens** (7 days). Changing your password logs out every other device.
+- **Every private route is checked on the server** (`requireAuth`, `requireRole`), not just hidden in the website.
+- **Privacy rule:** a guardian only ever receives data about walkers who added them to their trusted circle;
+  anything else returns "not found".
+- **Rate limits** on login, OTP and the contact form, to stop password guessing and spam.
+- **OTP codes** are stored hashed, expire after 5 minutes, work once, and are deleted after 5 wrong tries.
+- **Validation in two places** — the website and the server share the same rules
+  ([`src/utils/validation.js`](src/utils/validation.js)), and the database schemas enforce them again
+  (e.g. the last CNIC digit must match the gender).
+- **Secrets** live only in `server/.env` (git-ignored) and in Vercel's settings.
+
+---
+
+## 6. API endpoints
+
+| Area | Method + path | Who |
+| --- | --- | --- |
+| Health | `GET /api/health` | anyone |
+| Auth | `POST /api/auth/register`, `/login`, `/otp/request`, `/otp/verify`, `/logout` | anyone |
+| My account | `GET·PATCH·DELETE /api/auth/me`, `PATCH /api/auth/me/settings`, `PATCH /api/auth/password` | logged in |
+| Guardian | `GET /api/guardian/overview`, `GET /tracks/:id`, `POST /tracks/:id/safe`, `POST /alerts/:id/seen`, `POST /alerts/seen-all` | guardians |
+| Admin | `GET /api/admin/stats`, `GET·POST /users`, `PATCH·DELETE /users/:uid`, `GET /contacts`, `GET /reports`, `PATCH /reports/:id`, `GET /alerts`, `PATCH /alerts/:id`, `GET /live-tracks`, `GET /feedback` | admins |
+| Feedback | `POST /api/feedback` | anyone |
+| Demo | `POST /api/demo/reset`, `POST /api/demo/tracks/:id/step` | logged in, demo mode only |
+
+Errors always look like `{ "message": "...", "fields": { "email": "..." } }`, so the website can show
+each message under the right input.
+
+---
+
+## 7. Folder structure
+
+```
+night-owl-web/
+├── api/index.js            Vercel entry: runs the Express app as a serverless function
+├── vercel.json             build + routing settings for Vercel
+├── index.html
+├── public/images/          owl_logo.svg, night_walk.svg
+├── src/                    ── the React website ──
+│   ├── App.jsx             all routes (public, auth, profile, guardian, admin)
+│   ├── components/         Navbar, Footer, Layout, ProtectedRoute, MapView, PasswordInput, StatusBadge …
+│   ├── pages/              public/, auth/, guardian/, admin/, Profile.jsx, NotFound.jsx
+│   ├── services/           ⭐ the ONLY code that talks to the API
+│   │   ├── api.js            fetch wrapper: token, JSON, errors
+│   │   ├── authService.js    login, OTP, register, profile, password, delete account
+│   │   └── dataService.js    guardian, admin, feedback and demo calls
+│   ├── context/, hooks/    logged-in user (AuthProvider, useAuth), useGuardianData, useAsyncData
+│   ├── data/               mockData.js (demo data, also used by the seed), siteContent.js, images.js
+│   ├── utils/              validation.js (shared with the server), format.js, geo.js, chartSetup.js
+│   └── styles/             theme.css (colours), pages.css, dashboard.css
+└── server/                 ── the Express API ──
+    ├── .env.example        settings template (copy to .env)
+    └── src/
+        ├── server.js       start: connect to MongoDB, listen on PORT
+        ├── app.js          middleware + routes
+        ├── config/db.js    Mongoose connection (with a DNS fallback for Atlas)
+        ├── models/         User, Contact, WalkRequest, WalkSession, LiveTrack, Alert, Report, Feedback, OtpCode
+        ├── controllers/    auth, guardian, admin
+        ├── routes/         auth, guardian, admin, feedback, demo, health
+        ├── middleware/     auth (requireAuth, requireRole), rateLimit, errorHandlers
+        ├── seed/           npm run seed → loads the demo data
+        └── utils/          tokens (JWT), httpError, demo
+```
+
+---
+
+## 8. Data model (MongoDB collections)
+
+The field names match the mobile app's original design, so the app can use the same data.
+
+| Collection | Fields |
+| --- | --- |
+| `users` | _id (shown as uid), name, email, phone, organization, verified, verifiedVia, gender, cnicLast4, walksCompleted, createdAt, role, blocked, settings, passwordHash (hidden) |
+| `contacts` | ownerUid, name, phone, email, relation, linkedUid |
+| `walk_requests` | uid, userName, gender, start{lat,lng,address}, destination{…}, departAt, status, sessionId |
+| `walk_sessions` | participants[2], status, departAt, createdAt, completedAt, members{ [uid]: {name, start, destination, location, arrived, arrivalDeadline, trackId} } |
+| `live_tracks` | ownerUid, ownerName, ownerPhone, partnerName, sessionId, status, location, destination, expectedArrivalAt, updatedAt |
+| `alerts` | type, uid, name, sessionId, trackId, location, createdAt, seen |
+| `reports` | reporterUid, reportedUid, reason, createdAt, status |
+| `feedback` | name, email, subject, message, rating, createdAt |
+| `otp_codes` | _id (phone), codeHash, role, attempts, expiresAt (deleted automatically) |
+
+All demo walks follow the app's rules: women are paired only with women and men only with men,
+and the last CNIC digit always matches the gender.
+
+---
+
+## 9. Connecting the mobile app
+
+For website and app users to be matched and to see each other's walks, the Flutter app should use this
+same API instead of its own database:
+
+- Log in with `POST /api/auth/login` (or the OTP routes) and send the token as `Authorization: Bearer <token>`.
+- Walker features (posting walks, matching, sending GPS to `live_tracks`, SOS) would be added as new
+  routes for the `user` role — the models already exist, and the guardian dashboard will show their
+  data immediately.
+
+---
+
+## 10. Screenshots
 
 > Replace these placeholders with your own screenshots (save them in `docs/screenshots/`).
 
@@ -114,146 +274,24 @@ the site's data in the browser (F12 → Application → Local Storage → delete
 | Home | `![Home](docs/screenshots/home.png)` |
 | Login (email + phone OTP) | `![Login](docs/screenshots/login.png)` |
 | Register (CNIC gender detection) | `![Register](docs/screenshots/register.png)` |
+| My profile | `![Profile](docs/screenshots/profile.png)` |
 | Guardian overview | `![Guardian overview](docs/screenshots/guardian-overview.png)` |
 | Live tracking map | `![Live tracking](docs/screenshots/live-tracking.png)` |
 | Admin dashboard (charts) | `![Admin dashboard](docs/screenshots/admin-dashboard.png)` |
 | Users management | `![Users](docs/screenshots/admin-users.png)` |
-| SOS log map preview | `![SOS log](docs/screenshots/admin-sos.png)` |
 | Mobile view | `![Mobile](docs/screenshots/mobile.png)` |
 
 ---
 
-## 4. Tech stack
+## 11. Tech stack
 
-| Purpose | Library |
+| Part | Technology |
 | --- | --- |
-| UI | React 19 (Vite), JavaScript |
-| Styling | Bootstrap 5 + react-bootstrap + custom CSS (`src/styles/`) |
-| Pages | react-router-dom |
-| Maps | Leaflet + react-leaflet, OpenStreetMap tiles (free, no API key) |
-| Charts | Chart.js + react-chartjs-2 |
-| Data | Mock data + localStorage behind a service layer |
+| Website | React 19 (Vite), JavaScript, React Router, Bootstrap 5 + react-bootstrap, custom CSS |
+| Maps / charts | Leaflet + react-leaflet (OpenStreetMap, no API key), Chart.js + react-chartjs-2 |
+| API | Node.js, Express 5, Mongoose 9, bcryptjs, jsonwebtoken, cors |
+| Database | MongoDB Atlas |
+| Hosting | Vercel (website + serverless API), GitHub for code |
 
-**Brand colours** (CSS variables in [`src/styles/theme.css`](src/styles/theme.css), Bootstrap's primary overridden with olive):
-cream `#F8F2DC` · beige `#EBE3C0` · khaki `#B8B28A` · olive `#514A36` · text `#2F2A1D` ·
-muted text `#665F45` · SOS red `#B23A2B` · safe green `#557A36`.
-
----
-
-## 5. Folder structure
-
-```
-night-owl-web/
-├── index.html
-├── public/images/          owl_logo.svg, night_walk.svg (swap for your PNGs in src/data/images.js)
-└── src/
-    ├── main.jsx            entry point, loads CSS
-    ├── App.jsx             all routes (public, auth, guardian, admin)
-    ├── components/         reusable UI: Navbar, Footer, Layout, ProtectedRoute, MapView,
-    │                       StatusBadge, StatCard, ChartCard, AlertBanner, ConfirmModal,
-    │                       TablePagination, EmptyState, Loading, Icon …
-    ├── pages/
-    │   ├── public/         Home, HowItWorks, Safety, About, Contact
-    │   ├── auth/           Login, Register
-    │   ├── guardian/       GuardianLayout, Overview, LiveTracking, Alerts, WalkHistory
-    │   └── admin/          AdminLayout, AdminDashboard, UsersManagement, UserFormModal, Reports, SosLog
-    ├── services/           ⭐ the ONLY code that reads/writes data
-    │   ├── storage.js        localStorage helpers
-    │   ├── dataService.js    users, contacts, walk_requests, walk_sessions, live_tracks, alerts, reports
-    │   ├── authService.js    login, OTP, register, session
-    │   └── feedbackService.js
-    ├── context/            AuthContext + AuthProvider (logged-in user)
-    ├── hooks/              useAuth, useGuardianData, useAsyncData
-    ├── data/               mockData.js (demo database), siteContent.js (page text), images.js
-    ├── utils/              validation.js, format.js, geo.js, chartSetup.js
-    └── styles/             theme.css (colours), pages.css, dashboard.css
-```
-
----
-
-## 6. Data model
-
-The mock data uses **exactly the same collections and field names as the mobile app's Firebase
-database**, so both apps can share one database:
-
-| Collection | Fields |
-| --- | --- |
-| `users` | uid, name, email, phone, organization, verified, verifiedVia, gender, cnicLast4, walksCompleted, createdAt, role, blocked |
-| `contacts` | id, ownerUid, name, phone, email, relation, linkedUid |
-| `walk_requests` | id, uid, userName, gender, start{lat,lng,address}, destination{…}, departAt, status, sessionId |
-| `walk_sessions` | id, participants[], status, departAt, createdAt, completedAt, members{ [uid]: {name, start, destination, location, arrived, arrivalDeadline, trackId} } |
-| `live_tracks` | id, ownerUid, ownerName, ownerPhone, partnerName, sessionId, status, location, destination, expectedArrivalAt, updatedAt |
-| `alerts` | id, type, uid, name, sessionId, trackId, location, createdAt, seen |
-| `reports` | id, reporterUid, reportedUid, reason, createdAt, status |
-
-All mock walks follow the app's rules: women are paired only with women and men only with men, and the
-last CNIC digit always matches the gender.
-
----
-
-## 7. Moving to Firebase later
-
-Pages **never** touch localStorage. They only call functions in `src/services/`, and every one of
-those functions already returns a **Promise** — exactly like Firebase. So switching to Firebase means
-rewriting the *inside* of the service files; no page or component changes.
-
-**Step 1 — install and configure**
-
-```bash
-npm install firebase
-```
-
-```js
-// src/services/firebase.js
-import { initializeApp } from 'firebase/app'
-import { getFirestore } from 'firebase/firestore'
-import { getAuth } from 'firebase/auth'
-
-const app = initializeApp({
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY, // keep keys in a .env file, never in git
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-})
-export const db = getFirestore(app)
-export const auth = getAuth(app)
-```
-
-**Step 2 — swap the function bodies** (same names, same return values)
-
-```js
-// src/services/dataService.js — before (mock)
-export const getUsers = () => list('users')
-
-// after (Firebase)
-import { collection, getDocs, doc, updateDoc } from 'firebase/firestore'
-import { db } from './firebase'
-
-export async function getUsers() {
-  const snapshot = await getDocs(collection(db, 'users'))
-  return snapshot.docs.map((d) => ({ uid: d.id, ...d.data() }))
-}
-export const updateUser = (uid, changes) => updateDoc(doc(db, 'users', uid), changes)
-```
-
-| Mock today (`authService.js`) | Firebase later |
-| --- | --- |
-| `loginWithEmail()` | `signInWithEmailAndPassword(auth, email, password)` |
-| `requestOtp()` / `verifyOtp()` | `signInWithPhoneNumber(auth, phone, recaptcha)` → `confirmationResult.confirm(code)` |
-| `register()` | `createUserWithEmailAndPassword()` + save the profile in `users` |
-| `getCurrentUser()` | `onAuthStateChanged(auth, …)` |
-| password hashing in `dataService.js` | handled by Firebase Authentication |
-
-**Step 3 — real-time updates.** Today the guardian dashboard refreshes every 5 seconds and the live
-map *simulates* movement. With Firebase, the mobile app writes the walker's GPS to `live_tracks`, and
-the website listens with `onSnapshot()` — the map moves the moment the phone sends a new location,
-and the simulation code is removed.
-
-```js
-import { doc, onSnapshot } from 'firebase/firestore'
-// in LiveTracking.jsx
-useEffect(() => onSnapshot(doc(db, 'live_tracks', trackId), (snap) => setTrack({ id: snap.id, ...snap.data() })), [trackId])
-```
-
-**Step 4 — security rules.** Firestore rules replace the checks that `ProtectedRoute` does in the browser,
-e.g. a guardian may read a `live_tracks` document only if the walker has a `contacts` entry whose
-`linkedUid` is that guardian, and only admins may update `users.blocked`.
+**Brand colours** ([`src/styles/theme.css`](src/styles/theme.css)): cream `#F8F2DC` · beige `#EBE3C0` ·
+khaki `#B8B28A` · olive `#514A36` · text `#2F2A1D` · muted text `#665F45` · SOS red `#B23A2B` · safe green `#557A36`.

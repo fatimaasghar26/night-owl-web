@@ -8,7 +8,7 @@
 import { useState, useEffect } from 'react'
 import { Link, useParams, useOutletContext } from 'react-router-dom'
 import { Modal, Form, Alert } from 'react-bootstrap'
-import { getGuardianTrack, markTrackSafe, stepDemoTrack, resetDemoData } from '../../services/dataService'
+import { getGuardianTrack, markTrackSafe, stepDemoTrack } from '../../services/dataService'
 import MapView from '../../components/MapView'
 import StatusBadge from '../../components/StatusBadge'
 import AlertBanner from '../../components/AlertBanner'
@@ -88,16 +88,6 @@ function LiveTracking() {
       setError(err.message)
     }
     setConfirmSafe(false)
-  }
-
-  // ---------- Demo: put every walk back to its starting state ----------
-  async function resetDemo() {
-    try {
-      await resetDemoData()
-      window.location.reload() // simplest way to reload every piece of data
-    } catch (err) {
-      setError(err.message)
-    }
   }
 
   // ---------- Render ----------
@@ -229,9 +219,6 @@ function LiveTracking() {
                 onChange={(e) => setFollow(e.target.checked)}
               />
               {!isWalking && <p className="text-muted-owl mt-2 mb-0">Movement only runs while the status is “Walking”.</p>}
-              <button type="button" className="btn btn-sm btn-outline-primary mt-2" onClick={resetDemo}>
-                Reset demo data
-              </button>
             </div>
           </div>
         </div>

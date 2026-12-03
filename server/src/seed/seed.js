@@ -2,6 +2,7 @@
 //
 // ⚠ It DELETES everything in the Night Owl collections first, then inserts fresh
 // demo data — use it in development, or to reset a demo before a presentation.
+// A privately set admin password is kept (see seedDatabase.js).
 import mongoose from 'mongoose'
 import { connectDatabase } from '../config/db.js'
 import { seedDatabase } from './seedDatabase.js'
@@ -15,10 +16,16 @@ if (process.env.NODE_ENV === 'production' && !process.argv.includes('--force')) 
 async function main() {
   if (!(await connectDatabase())) process.exit(1)
   console.log('\nResetting collections…')
-  for (const { collection, count } of await seedDatabase()) {
+  const { collections, adminHasPassword } = await seedDatabase()
+  for (const { collection, count } of collections) {
     console.log(`  ✔ ${collection.padEnd(14)} ${String(count).padStart(3)} documents`)
   }
-  console.log('\nDemo logins (website): see DEMO_ACCOUNTS in src/data/mockData.js')
+  console.log('\nDemo guardian logins: server/src/seed/demoAccounts.js')
+  console.log(
+    adminHasPassword
+      ? 'Admin: your private admin password was kept.'
+      : '⚠  Admin has NO password yet. Set one with:  npm run set-admin-password',
+  )
   console.log('✔  Seeding finished.\n')
 }
 

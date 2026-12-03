@@ -52,6 +52,10 @@ export const updateAlert = async (id, changes) => (await api.patch(`/admin/alert
 // Public
 // ===========================================================================
 
+// Which optional features this server has on:
+// { demoMode, phoneLogin, demoAccounts: [{ role, email, phone, password }] (demo guardians only) }
+export const getPublicConfig = () => api.get('/config')
+
 // Contact / Feedback form (no login needed)
 export const submitFeedback = async ({ name, email, subject, message, rating }) =>
   (await api.post('/feedback', { name, email, subject, message, rating })).feedback

@@ -8,6 +8,7 @@ import guardianRoutes from './routes/guardian.routes.js'
 import adminRoutes from './routes/admin.routes.js'
 import feedbackRoutes from './routes/feedback.routes.js'
 import demoRoutes from './routes/demo.routes.js'
+import configRoutes from './routes/config.routes.js'
 import { notFound, errorHandler } from './middleware/errorHandlers.js'
 
 const app = express()
@@ -35,6 +36,7 @@ app.use((req, res, next) => {
 
 // ---------- Routes ----------
 app.use('/api/health', healthRoutes)
+app.use('/api/config', configRoutes) // public: which features are on (demo, phone login)
 app.use('/api/auth', authRoutes) // login, register, my profile
 app.use('/api/guardian', guardianRoutes) // guardians only
 app.use('/api/admin', adminRoutes) // admins only

@@ -23,11 +23,12 @@ export function errorHandler(err, req, res, next) {
   }
 
   const status = err.status || err.statusCode || 500
-  // Only log real server errors (500s), not "wrong password"-type errors
-  if (status >= 500) console.error(err)
+  // Messages we wrote on purpose (HttpError, or any status below 500) are safe to show.
+  // Anything else is an unexpected crash: log it, and never show its details to users.
+  const safe = err.expose === true || status < 500
+  if (!safe) console.error(err)
   res.status(status).json({
-    // Never show internal details of a 500 error to users
-    message: status >= 500 ? 'Something went wrong on the server. Please try again.' : err.message,
+    message: safe ? err.message : 'Something went wrong on the server. Please try again.',
     ...(err.details ? { fields: err.details } : {}),
   })
 }

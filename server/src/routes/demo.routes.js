@@ -1,13 +1,13 @@
 // demo.routes.js — /api/demo/... — ONLY works in demo mode (development / presentation).
 //
-//   POST /reset            put all data back to the demo starting point
+//   POST /reset            put all data back to the demo starting point (admins only)
 //   POST /tracks/:id/step  move a walking walker ~60 m towards their destination
 //
 // In the real system the walker's PHONE sends its GPS position. For the website demo
 // the server "walks" for them, using the same rules the app will use:
 //   within 50 m of the destination → arrived;  past the expected time → overdue + alert
 import { Router } from 'express'
-import { requireAuth } from '../middleware/auth.js'
+import { requireAuth, requireRole } from '../middleware/auth.js'
 import { LiveTrack, Alert, Contact, WalkSession } from '../models/index.js'
 import { seedDatabase } from '../seed/seedDatabase.js'
 import { isDemoMode } from '../utils/demo.js'
@@ -25,9 +25,9 @@ router.use((req, res, next) => {
 })
 router.use(requireAuth)
 
-// POST /api/demo/reset
-router.post('/reset', async (req, res) => {
-  const collections = await seedDatabase()
+// POST /api/demo/reset — ADMINS ONLY: it replaces every collection
+router.post('/reset', requireRole('admin'), async (req, res) => {
+  const { collections } = await seedDatabase()
   res.json({ message: 'Demo data has been reset.', collections })
 })
 

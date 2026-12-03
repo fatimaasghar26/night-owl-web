@@ -6,6 +6,7 @@ export class HttpError extends Error {
     super(message)
     this.status = status
     this.details = details // optional: { field: 'message' } for form errors
+    this.expose = true // we wrote this message on purpose → safe to show users, even for a 503
   }
 }
 

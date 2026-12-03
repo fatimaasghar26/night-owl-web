@@ -10,17 +10,8 @@
 // Same-gender rule: every walk pairs women with women and men with men.
 // CNIC rule: the last digit of cnicLast4 is even for women and odd for men.
 
-// Bump this number when you change the mock data, so browsers re-seed it
-export const SEED_VERSION = 2
-
-// Logins for the website (only guardians and admins use the website).
-// Passwords are hashed by dataService before they are stored.
-// Firebase Authentication will replace this list later.
-export const DEMO_ACCOUNTS = [
-  { uid: 'g01', role: 'guardian', email: 'nasreen.khan@cuiwah.edu.pk', phone: '0300-5550101', password: 'Guardian@123' },
-  { uid: 'g02', role: 'guardian', email: 'tariq.mehmood@uettaxila.edu.pk', phone: '0333-5550199', password: 'Guardian@123' },
-  { uid: 'a01', role: 'admin', email: 'admin@cuiwah.edu.pk', phone: '0311-5550000', password: 'Admin@123' },
-]
+// Website logins for the demo accounts live in server/src/seed/demoAccounts.js —
+// on the server only, so no password is ever shipped to visitors' browsers.
 
 // Places around COMSATS Wah Campus / Wah Cantt (approximate coordinates)
 export const PLACES = {

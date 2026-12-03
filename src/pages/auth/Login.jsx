@@ -11,7 +11,7 @@ import RolePicker from '../../components/RolePicker'
 import PasswordInput from '../../components/PasswordInput'
 import { useAuth } from '../../hooks/useAuth'
 import { dashboardPath, peekFlashMessage, clearFlashMessage } from '../../services/authService'
-import { DEMO_ACCOUNTS } from '../../data/mockData'
+import { getPublicConfig } from '../../services/dataService'
 import { validateUniEmail, validatePhone, formatPhone } from '../../utils/validation'
 
 const RESEND_SECONDS = 30
@@ -42,6 +42,17 @@ function Login() {
   const [flash] = useState(peekFlashMessage)
   useEffect(() => {
     clearFlashMessage() // shown once only
+  }, [])
+
+  // Which optional features the server has on (GET /api/config):
+  //   phoneLogin   → show the Phone tab (only while there's a way to get the code)
+  //   demoAccounts → demo GUARDIAN logins for presentations (never the admin's)
+  // Until it answers, show neither — the safe default.
+  const [config, setConfig] = useState({ phoneLogin: false, demoAccounts: [] })
+  useEffect(() => {
+    getPublicConfig()
+      .then(setConfig)
+      .catch(() => {}) // server unreachable → email login still shown
   }, [])
 
   // Countdown for "Resend code" (ticks once per second while > 0)
@@ -201,8 +212,14 @@ function Login() {
           </form>
         </Tab>
 
-        {/* ---------- Phone + OTP ---------- */}
+        {/* ---------- Phone + OTP (only when the server allows phone login) ---------- */}
+        {config.phoneLogin && (
         <Tab eventKey="phone" title="Phone">
+          {role === 'admin' && (
+            <Alert variant="warning" className="small">
+              For security, admins log in with email and password only.
+            </Alert>
+          )}
           {!otpSent ? (
             <form onSubmit={handleSendCode} noValidate>
               <div className="mb-4">
@@ -271,18 +288,20 @@ function Login() {
             </form>
           )}
         </Tab>
+        )}
       </Tabs>
 
       <p className="text-center mt-4 mb-3">
         New guardian? <Link to="/register">Create an account</Link>
       </p>
 
-      {/* ---------- Demo accounts (for testing and the presentation) ---------- */}
+      {/* ---------- Demo accounts — sent by the server only in demo mode, guardians only ---------- */}
+      {config.demoAccounts.length > 0 && (
       <details className="demo-box">
         <summary>Demo accounts</summary>
         <ul className="list-unstyled mb-0 mt-2">
-          {DEMO_ACCOUNTS.map((a) => (
-            <li key={a.uid} className="d-flex justify-content-between align-items-center gap-2 py-1">
+          {config.demoAccounts.map((a) => (
+            <li key={a.email} className="d-flex justify-content-between align-items-center gap-2 py-1">
               <span className="small">
                 <strong className="text-capitalize">{a.role}</strong> · {tab === 'email' ? a.email : a.phone}
                 {tab === 'email' && <> · {a.password}</>}
@@ -294,6 +313,7 @@ function Login() {
           ))}
         </ul>
       </details>
+      )}
     </AuthLayout>
   )
 }

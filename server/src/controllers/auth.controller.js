@@ -8,6 +8,7 @@ import bcrypt from 'bcryptjs'
 import { User, Contact, OtpCode } from '../models/index.js'
 import { signToken } from '../utils/tokens.js'
 import { HttpError, validationError } from '../utils/httpError.js'
+import { isOtpDemoMode } from '../utils/demo.js'
 import {
   validateName,
   validateUniEmail,
@@ -36,10 +37,15 @@ function checkCanLogIn(user, role) {
   }
 }
 
-// Show OTP codes in the response only in development (there is no SMS service yet)
-function otpDemoMode() {
-  if (process.env.OTP_DEMO_MODE) return process.env.OTP_DEMO_MODE === 'true'
-  return process.env.NODE_ENV !== 'production'
+// Phone login only exists while OTP demo mode is on (no SMS service yet) — see utils/demo.js
+function checkPhoneLoginAllowed(role) {
+  if (!isOtpDemoMode()) {
+    throw new HttpError(503, "Phone login isn't available yet. Please log in with your email and password.")
+  }
+  // Admin accounts are too powerful for a code shown on screen: email + password only
+  if (role === 'admin') {
+    throw new HttpError(403, 'For security, admins log in with email and password only.')
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -105,6 +111,7 @@ export async function login(req, res) {
 // ---------------------------------------------------------------------------
 export async function requestOtp(req, res) {
   const { phone = '', role } = req.body
+  checkPhoneLoginAllowed(role)
   validationError({
     phone: validatePhone(phone),
     role: WEBSITE_ROLES.includes(role) ? '' : 'Please choose Guardian or Admin.',
@@ -114,6 +121,7 @@ export async function requestOtp(req, res) {
   if (!user || !user.passwordHash) {
     throw new HttpError(404, 'No account is registered with this phone number.', { phone: 'No account uses this number.' })
   }
+  checkPhoneLoginAllowed(user.role) // an admin's phone number can't be used either
   checkCanLogIn(user, role)
 
   const code = crypto.randomInt(100000, 1000000).toString() // secure random, 6 digits
@@ -132,7 +140,7 @@ export async function requestOtp(req, res) {
   res.json({
     message: `A 6-digit code was sent to ${phone}.`,
     expiresInMinutes: OTP_MINUTES,
-    ...(otpDemoMode() ? { demoCode: code } : {}),
+    demoCode: code, // only reachable in OTP demo mode (checked above)
   })
 }
 
@@ -141,6 +149,7 @@ export async function requestOtp(req, res) {
 // ---------------------------------------------------------------------------
 export async function verifyOtp(req, res) {
   const { phone = '', code = '', role } = req.body
+  checkPhoneLoginAllowed(role)
   validationError({ code: /^\d{6}$/.test(code) ? '' : 'Enter the 6-digit code.' })
 
   const otp = await OtpCode.findById(phone)
@@ -158,6 +167,7 @@ export async function verifyOtp(req, res) {
 
   const user = await User.findOne({ phone })
   if (!user) throw new HttpError(404, 'This account no longer exists.')
+  checkPhoneLoginAllowed(user.role)
   checkCanLogIn(user, role || otp.role)
   res.json(authResponse(user))
 }

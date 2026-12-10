@@ -78,8 +78,8 @@ async function myWalkState(user) {
 
   // A walk in progress? (my track is still walking / sos / overdue)
   const myTrack = await LiveTrack.findOne({ ownerUid: user._id, status: { $in: ['walking', 'sos', 'overdue'] } })
-  if (myTrack) {
-    const session = await WalkSession.findById(myTrack.sessionId)
+  const session = myTrack && (await WalkSession.findById(myTrack.sessionId))
+  if (session) {
     const partnerUid = session.participants.find((uid) => uid !== user._id)
     const partnerTrack = await LiveTrack.findOne({ sessionId: session._id, ownerUid: partnerUid })
     const partnerUser = await User.findById(partnerUid).select('name phone')
@@ -173,43 +173,51 @@ async function tryToMatch(request) {
   if (match) await startWalkTogether(request, match)
 }
 
-// Create the walk session and a live track for each walker
+// A match was found: create ONE walk session for the pair, then a live track for each walker
 async function startWalkTogether(a, b) {
+  // They leave at the later of the two times (or now, if both times have passed)
   const departAt = new Date(Math.max(+a.departAt, +b.departAt, Date.now()))
   const session = await WalkSession.create({ participants: [a.uid, b.uid], status: 'active', departAt })
 
-  const members = {}
-  for (const [me, partner] of [
-    [a, b],
-    [b, a],
-  ]) {
-    const walker = await User.findById(me.uid).select('name phone')
-    const minutes = (distanceKm(me.start, me.destination) / WALKING_KMH) * 60 + EXTRA_MINUTES
-    const expectedArrivalAt = new Date(+departAt + minutes * 60000)
-    const track = await LiveTrack.create({
-      ownerUid: me.uid,
-      ownerName: walker.name,
-      ownerPhone: walker.phone,
-      partnerName: partner.userName,
-      sessionId: session._id,
-      location: { lat: me.start.lat, lng: me.start.lng },
-      destination: me.destination,
-      expectedArrivalAt,
-    })
-    members[me.uid] = {
-      name: walker.name,
-      start: me.start,
-      destination: me.destination,
-      location: { lat: me.start.lat, lng: me.start.lng },
-      arrivalDeadline: expectedArrivalAt,
-      trackId: track._id,
-    }
-    me.status = 'active'
-    me.sessionId = session._id
-    await me.save()
-  }
-  session.members = members
+  const memberA = await startTrack(a, b.userName, session, departAt)
+  const memberB = await startTrack(b, a.userName, session, departAt)
+  session.members = { [a.uid]: memberA, [b.uid]: memberB }
   await session.save()
+}
+
+// One walker's part of the walk: their live track (what guardians follow), and their
+// request marked "active". Returns their entry for the session's "members".
+async function startTrack(request, partnerName, session, departAt) {
+  const walker = await User.findById(request.uid).select('name phone')
+
+  // Expected arrival = leaving time + walking time at 4.5 km/h + 15 minutes spare
+  const minutes = (distanceKm(request.start, request.destination) / WALKING_KMH) * 60 + EXTRA_MINUTES
+  const expectedArrivalAt = new Date(+departAt + minutes * 60000)
+  const startPoint = { lat: request.start.lat, lng: request.start.lng }
+
+  const track = await LiveTrack.create({
+    ownerUid: request.uid,
+    ownerName: walker.name,
+    ownerPhone: walker.phone,
+    partnerName,
+    sessionId: session._id,
+    location: startPoint,
+    destination: request.destination,
+    expectedArrivalAt,
+  })
+
+  request.status = 'active'
+  request.sessionId = session._id
+  await request.save()
+
+  return {
+    name: walker.name,
+    start: request.start,
+    destination: request.destination,
+    location: startPoint,
+    arrivalDeadline: expectedArrivalAt,
+    trackId: track._id,
+  }
 }
 
 // ===========================================================================

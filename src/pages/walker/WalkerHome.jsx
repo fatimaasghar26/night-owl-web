@@ -43,6 +43,8 @@ function WalkerHome() {
 
   // Load now, then refresh every 5 seconds (to see a match, or my partner moving)
   useEffect(() => {
+    // load() is async: it only sets state after the data arrives, so this is safe
+    // oxlint-disable-next-line react/set-state-in-effect
     load()
     const timer = setInterval(load, REFRESH_MS)
     return () => clearInterval(timer)

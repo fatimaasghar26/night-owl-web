@@ -57,3 +57,26 @@ export async function seedDatabase() {
   }
   return { collections, adminHasPassword: Boolean(keepAdmin) }
 }
+
+// Empties the database for a fresh start: every walk, alert, report, contact and
+// message is deleted, and so is every account EXCEPT the admins (so you can still log in).
+// Returns [{ collection, count }] = how many documents were deleted from each.
+export async function clearDatabase() {
+  const plan = [
+    [User, { role: { $ne: 'admin' } }],
+    [Contact, {}],
+    [WalkSession, {}],
+    [WalkRequest, {}],
+    [LiveTrack, {}],
+    [Alert, {}],
+    [Report, {}],
+    [Feedback, {}],
+    [OtpCode, {}],
+  ]
+  const deleted = []
+  for (const [Model, filter] of plan) {
+    const { deletedCount } = await Model.deleteMany(filter)
+    deleted.push({ collection: Model.collection.collectionName, count: deletedCount })
+  }
+  return deleted
+}

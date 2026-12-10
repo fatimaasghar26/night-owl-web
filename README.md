@@ -94,7 +94,9 @@ cd server
 npm run set-admin-password
 ```
 
-**Before a presentation**, press **Reset demo data** on the admin dashboard. Walk times are set when the data is created, so after a while walkers correctly turn *Overdue*;
+**Before a presentation**, press **Reset demo data** on the admin dashboard.
+**Clear all data** (also on the admin dashboard, type `CLEAR` to confirm) deletes everything except the
+admin accounts, for an empty start; *Reset demo data* brings the demo back. Walk times are set when the data is created, so after a while walkers correctly turn *Overdue*;
 a reset makes everything fresh.
 
 ---
@@ -212,7 +214,7 @@ and write data (no admin rights).
 | Admin | `GET /api/admin/stats`, `GET·POST /users`, `PATCH·DELETE /users/:uid`, `GET /contacts`, `GET /reports`, `PATCH /reports/:id`, `GET /alerts`, `PATCH /alerts/:id`, `GET /live-tracks`, `GET /feedback` | admins |
 | Feedback | `POST /api/feedback` | anyone |
 | Config | `GET /api/config` (demo mode on/off, phone login on/off) | anyone |
-| Demo | `POST /api/demo/reset` (admins), `POST /api/demo/tracks/:id/step` (guardian of that walker) | demo mode only |
+| Demo | `POST /api/demo/reset`, `POST /api/demo/clear` (admins), `POST /api/demo/tracks/:id/step` (guardian of that walker) | demo mode only |
 
 Errors always look like `{ "message": "...", "fields": { "email": "..." } }`, so the website can show
 each message under the right input.

@@ -6,7 +6,8 @@ import { useState } from 'react'
 import { Line, Doughnut, Bar } from 'react-chartjs-2'
 import { Alert } from 'react-bootstrap'
 import { useAsyncData } from '../../hooks/useAsyncData'
-import { getAdminStats, resetDemoData } from '../../services/dataService'
+import { getAdminStats, resetDemoData, clearAllData } from '../../services/dataService'
+import ConfirmModal from '../../components/ConfirmModal'
 import { CHART_COLORS, TOOLTIP, axis } from '../../utils/chartSetup'
 import StatCard from '../../components/StatCard'
 import ChartCard from '../../components/ChartCard'
@@ -20,6 +21,8 @@ const DAYS = 14
 function AdminDashboard() {
   const { data, loading, error } = useAsyncData(getAdminStats)
   const [resetting, setResetting] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
+  const [clearText, setClearText] = useState('') // must type CLEAR to confirm
 
   if (loading) return <Loading message="Crunching the numbers…" />
   if (error) return <Alert variant="danger">{error}</Alert>
@@ -37,6 +40,19 @@ function AdminDashboard() {
     } catch (err) {
       window.alert(err.message)
       setResetting(false)
+    }
+  }
+
+  // Delete everything except the admin accounts, then reload the empty dashboard
+  async function handleClear() {
+    setResetting(true)
+    try {
+      await clearAllData()
+      window.location.reload()
+    } catch (err) {
+      window.alert(err.message)
+      setResetting(false)
+      setConfirmClear(false)
     }
   }
 
@@ -197,11 +213,47 @@ function AdminDashboard() {
         </div>
       </div>
 
-      <div className="text-end mt-4">
+      <div className="d-flex justify-content-end flex-wrap gap-2 mt-4">
         <button type="button" className="btn btn-sm btn-outline-primary" onClick={handleReset} disabled={resetting}>
           Reset demo data
         </button>
+        <button
+          type="button"
+          className="btn btn-sm btn-outline-danger"
+          onClick={() => {
+            setClearText('')
+            setConfirmClear(true)
+          }}
+          disabled={resetting}
+        >
+          Clear all data
+        </button>
       </div>
+
+      <ConfirmModal
+        show={confirmClear}
+        title="Clear all data?"
+        confirmText="Clear everything"
+        variant="danger"
+        busy={resetting}
+        confirmDisabled={clearText !== 'CLEAR'}
+        onConfirm={handleClear}
+        onCancel={() => setConfirmClear(false)}
+      >
+        <p>
+          This deletes <strong>every</strong> walker and guardian account, walk, alert, report and feedback message.
+          Only admin accounts are kept. <strong>It can't be undone</strong> — but <em>Reset demo data</em> can
+          bring the demo data back.
+        </p>
+        <label htmlFor="clear-confirm" className="form-label">Type CLEAR to confirm</label>
+        <input
+          id="clear-confirm"
+          className="form-control"
+          value={clearText}
+          onChange={(e) => setClearText(e.target.value)}
+          autoComplete="off"
+        />
+      </ConfirmModal>
     </>
   )
 }

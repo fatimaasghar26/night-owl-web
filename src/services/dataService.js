@@ -6,6 +6,22 @@
 import { api } from './api'
 
 // ===========================================================================
+// Walker (role "user") — my trusted circle and my walk
+// ===========================================================================
+
+export const getMyContacts = async () => (await api.get('/walker/contacts')).contacts
+export const addContact = async (contact) => (await api.post('/walker/contacts', contact)).contact
+export const removeContact = (id) => api.delete(`/walker/contacts/${id}`)
+
+// {} = nothing planned · { request } = waiting for a partner · { session, myTrack, partner, start } = walking
+export const getMyWalk = () => api.get('/walker/walk')
+export const planWalk = (walk) => api.post('/walker/walk', walk)
+export const shareLocation = (lat, lng) => api.post('/walker/walk/location', { lat, lng })
+export const pressSos = () => api.post('/walker/walk/sos')
+export const markArrived = () => api.post('/walker/walk/arrived')
+export const cancelWalk = () => api.post('/walker/walk/cancel')
+
+// ===========================================================================
 // Guardian (family / trusted contacts) — the server only returns MY walkers
 // ===========================================================================
 

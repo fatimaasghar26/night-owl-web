@@ -22,9 +22,8 @@ function Home() {
                 your family updated until you arrive.
               </p>
               <div className="d-flex flex-wrap gap-3 justify-content-center justify-content-lg-start mt-4">
-                {/* The app isn't on the store yet, so this link goes to the How It Works page */}
-                <Link to="/how-it-works" className="btn btn-cream btn-lg px-4">
-                  Download App
+                <Link to="/register" className="btn btn-cream btn-lg px-4">
+                  Get Started
                 </Link>
                 <a href="#how-it-works" className="btn btn-outline-cream btn-lg px-4">
                   Learn More
@@ -133,12 +132,13 @@ function Home() {
       {/* ---------- Call to action ---------- */}
       <section className="container pb-4" aria-labelledby="cta-title">
         <div className="cta-box text-center">
-          <h2 id="cta-title" className="text-white">Are you a parent or guardian?</h2>
+          <h2 id="cta-title" className="text-white">Walking home after dark?</h2>
           <p className="mb-4">
-            Follow your loved one's walk live and get alerted the moment they need help.
+            Walkers get matched with a partner going the same way. Guardians follow the walk live
+            and are alerted the moment help is needed.
           </p>
           <Link to="/register" className="btn btn-cream btn-lg px-4">
-            Create a guardian account
+            Create your free account
           </Link>
         </div>
       </section>

@@ -1,5 +1,5 @@
-// Register.jsx — create a Guardian account.
-// Fields: name, university email, password + confirm, CNIC.
+// Register.jsx — create a Walker or Guardian account.
+// Fields: role, name, university email, password + confirm, CNIC.
 // The CNIC formats itself (12345-1234567-1); the last digit shows the detected gender,
 // which the user must confirm. Only the last 4 CNIC digits are saved.
 import { useState } from 'react'
@@ -8,6 +8,7 @@ import { Alert, Spinner } from 'react-bootstrap'
 import AuthLayout from '../../components/AuthLayout'
 import Icon from '../../components/Icon'
 import PasswordInput from '../../components/PasswordInput'
+import RolePicker from '../../components/RolePicker'
 import { useAuth } from '../../hooks/useAuth'
 import { dashboardPath } from '../../services/authService'
 import {
@@ -20,7 +21,7 @@ import {
   genderFromCnic,
 } from '../../utils/validation'
 
-const EMPTY = { name: '', email: '', password: '', confirm: '', cnic: '', genderConfirmed: false }
+const EMPTY = { role: 'user', name: '', email: '', password: '', confirm: '', cnic: '', genderConfirmed: false }
 
 function validate(form) {
   const cnicError = validateCnic(form.cnic)
@@ -124,8 +125,8 @@ function Register() {
 
   return (
     <AuthLayout
-      title="Create a guardian account"
-      subtitle="Guardians are family or friends in a walker's trusted circle."
+      title="Create your Night Owl account"
+      subtitle="Walkers plan walks and get matched with a partner. Guardians follow the walkers who add them."
     >
       {serverError && (
         <Alert variant="danger" role="alert">
@@ -134,6 +135,12 @@ function Register() {
       )}
 
       <form onSubmit={handleSubmit} noValidate>
+        <RolePicker
+          label="I want to join as"
+          withAdmin={false}
+          value={form.role}
+          onChange={(role) => setForm({ ...form, role })}
+        />
         <div className="row g-3">
           <div className="col-12">
             <label htmlFor="reg-name" className="form-label">Full name</label>

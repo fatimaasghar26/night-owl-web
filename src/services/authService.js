@@ -6,10 +6,15 @@
 import { api, setToken, clearToken, getToken } from './api'
 import { loadData, saveData } from './storage'
 
-// Where each role lands after logging in
+// Where each role lands after logging in ("user" = walker)
 export function dashboardPath(role) {
-  return role === 'admin' ? '/admin' : '/guardian'
+  if (role === 'admin') return '/admin'
+  if (role === 'guardian') return '/guardian'
+  return '/walk'
 }
+
+// Friendly names for the roles stored in the database
+export const ROLE_NAMES = { user: 'Walker', guardian: 'Guardian', admin: 'Admin' }
 
 // Every login-type route answers { token, user }: keep the token, return the user
 function keepSession({ token, user }) {
@@ -34,8 +39,8 @@ export async function verifyOtp(phone, code, role) {
 }
 
 // ---------- Register (creates a Guardian account) ----------
-export async function register({ name, email, password, cnic, genderConfirmed }) {
-  return keepSession(await api.post('/auth/register', { name, email, password, cnic, genderConfirmed }))
+export async function register({ name, email, password, cnic, genderConfirmed, role }) {
+  return keepSession(await api.post('/auth/register', { name, email, password, cnic, genderConfirmed, role }))
 }
 
 // ---------- Session ----------

@@ -20,7 +20,7 @@ async function main() {
   for (const { collection, count } of collections) {
     console.log(`  ✔ ${collection.padEnd(14)} ${String(count).padStart(3)} documents`)
   }
-  console.log('\nDemo guardian logins: server/src/seed/demoAccounts.js')
+  console.log('\nDemo walker + guardian logins: server/src/seed/demoAccounts.js')
   console.log(
     adminHasPassword
       ? 'Admin: your private admin password was kept.'

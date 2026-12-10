@@ -7,7 +7,7 @@
 import bcrypt from 'bcryptjs'
 import { User, Contact, WalkRequest, WalkSession, LiveTrack, Alert, Report, Feedback, OtpCode } from '../models/index.js'
 import { buildMockData } from '../../../src/data/mockData.js'
-import { DEMO_GUARDIANS, DEMO_ADMIN_UID } from './demoAccounts.js'
+import { DEMO_LOGINS, DEMO_ADMIN_UID } from './demoAccounts.js'
 
 // The mock data uses "uid" / "id"; MongoDB stores the ID in "_id"
 const withId = (key) => (item) => {
@@ -28,9 +28,9 @@ export async function seedDatabase() {
     ? { passwordHash: existingAdmin.passwordHash, passwordChangedAt: existingAdmin.passwordChangedAt }
     : {}
 
-  // Demo guardian logins: hash each password with bcrypt (10 "salt rounds")
+  // Demo walker + guardian logins: hash each password with bcrypt (10 "salt rounds")
   const logins = { [DEMO_ADMIN_UID]: adminLogin }
-  for (const account of DEMO_GUARDIANS) {
+  for (const account of DEMO_LOGINS) {
     logins[account.uid] = { passwordHash: await bcrypt.hash(account.password, 10) }
   }
   const users = data.users.map(withId('uid')).map((u) => ({ ...u, ...(logins[u._id] || {}) }))

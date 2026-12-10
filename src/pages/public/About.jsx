@@ -52,8 +52,9 @@ function About() {
                 verified.
               </p>
               <p className="mb-0">
-                The system has two parts: a <strong>mobile app</strong> for walkers, and this{' '}
-                <strong>website</strong> for families (guardians), administrators and the public.
+                The system has two parts: a <strong>mobile app</strong> and this <strong>website</strong>.
+                On both, walkers can plan walks and get matched; families (guardians) follow walks live;
+                and administrators keep the community safe.
               </p>
             </div>
           </article>

@@ -21,7 +21,7 @@ import {
 const SALT_ROUNDS = 10 // bcrypt work factor: higher = slower to crack
 const OTP_MINUTES = 5
 const OTP_MAX_ATTEMPTS = 5
-const WEBSITE_ROLES = ['guardian', 'admin']
+const WEBSITE_ROLES = ['user', 'guardian', 'admin'] // "user" = walker
 
 // Used when the email doesn't exist, so a wrong email takes as long as a wrong password
 // (otherwise attackers could time the response to discover which emails are registered)
@@ -33,7 +33,8 @@ const authResponse = (user) => ({ token: signToken(user), user })
 function checkCanLogIn(user, role) {
   if (user.blocked) throw new HttpError(403, 'This account has been blocked. Please contact the Night Owl team.')
   if (role && user.role !== role) {
-    throw new HttpError(403, `This account is not registered as ${role === 'admin' ? 'an Admin' : 'a Guardian'}.`)
+    const names = { user: 'a Walker', guardian: 'a Guardian', admin: 'an Admin' }
+    throw new HttpError(403, `This account is not registered as ${names[role] || role}.`)
   }
 }
 
@@ -52,13 +53,15 @@ function checkPhoneLoginAllowed(role) {
 // POST /api/auth/register   { name, email, password, cnic, genderConfirmed }
 // ---------------------------------------------------------------------------
 export async function register(req, res) {
-  const { name = '', email = '', password = '', cnic = '', genderConfirmed } = req.body
+  const { name = '', email = '', password = '', cnic = '', genderConfirmed, role = 'guardian' } = req.body
   validationError({
     name: validateName(name),
     email: validateUniEmail(email),
     password: validatePassword(password),
     cnic: validateCnic(cnic),
     genderConfirmed: genderConfirmed === true ? '' : 'Please confirm the detected gender.',
+    // "user" = a walker; "guardian" = family / trusted contact. Admins can't sign up.
+    role: ['user', 'guardian'].includes(role) ? '' : 'Please choose Walker or Guardian.',
   })
 
   const cleanEmail = email.trim().toLowerCase()
@@ -77,12 +80,14 @@ export async function register(req, res) {
     verifiedVia: 'email',
     gender: genderFromCnic(digits),
     cnicLast4: digits.slice(-4), // PRIVACY: the full CNIC is never stored
-    role: 'guardian', // only guardians can sign up on the website
+    role,
     passwordHash: await bcrypt.hash(password, SALT_ROUNDS),
   })
 
-  // If a walker already added this email to their trusted circle, connect them now
-  await Contact.updateMany({ email: cleanEmail, linkedUid: null }, { linkedUid: user._id })
+  // A new guardian: if a walker already added this email to their trusted circle, connect them now
+  if (role === 'guardian') {
+    await Contact.updateMany({ email: cleanEmail, linkedUid: null }, { linkedUid: user._id })
+  }
 
   res.status(201).json(authResponse(user))
 }
@@ -114,7 +119,7 @@ export async function requestOtp(req, res) {
   checkPhoneLoginAllowed(role)
   validationError({
     phone: validatePhone(phone),
-    role: WEBSITE_ROLES.includes(role) ? '' : 'Please choose Guardian or Admin.',
+    role: WEBSITE_ROLES.includes(role) ? '' : 'Please choose Walker, Guardian or Admin.',
   })
 
   const user = await User.findOne({ phone }).select('+passwordHash')
@@ -250,6 +255,8 @@ export async function deleteMe(req, res) {
 
   // Walkers keep the contact (name + phone), but it's no longer linked to a website account
   await Contact.updateMany({ linkedUid: user._id }, { linkedUid: null })
+  // A walker's own trusted circle is their personal data: delete it with the account
+  await Contact.deleteMany({ ownerUid: user._id })
   await user.deleteOne()
   res.status(204).end()
 }

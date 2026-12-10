@@ -3,7 +3,8 @@
 // Fields match the Firebase "users" document exactly.
 import { useState } from 'react'
 import { Modal, Spinner, Alert } from 'react-bootstrap'
-import { validateName, validateEmail, validatePhone, formatPhone } from '../../utils/validation'
+import { validateName, validateEmail, validatePhone, validatePassword, formatPhone } from '../../utils/validation'
+import PasswordInput from '../../components/PasswordInput'
 
 const EMPTY = {
   name: '',
@@ -15,9 +16,10 @@ const EMPTY = {
   role: 'user',
   verified: false,
   verifiedVia: 'email',
+  password: '', // only for NEW users: a starting password the admin gives them
 }
 
-function validate(form) {
+function validate(form, editing) {
   let cnic = ''
   if (!/^\d{4}$/.test(form.cnicLast4)) cnic = 'Enter exactly 4 digits.'
   // The same rule as registration: last CNIC digit even = female, odd = male
@@ -30,6 +32,7 @@ function validate(form) {
     phone: validatePhone(form.phone),
     organization: form.organization.trim() ? '' : 'Please enter an organization.',
     cnicLast4: cnic,
+    password: editing ? '' : validatePassword(form.password),
   }
 }
 
@@ -52,7 +55,7 @@ function UserFormModal({ show, user, onSave, onClose }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    const newErrors = validate(form)
+    const newErrors = validate(form, editing)
     setErrors(newErrors)
     const firstBad = Object.keys(newErrors).find((k) => newErrors[k])
     if (firstBad) {
@@ -127,6 +130,13 @@ function UserFormModal({ show, user, onSave, onClose }) {
               <input type="text" placeholder="e.g. COMSATS Wah" {...field('organization')} />
               {error('organization')}
             </div>
+            {!editing && (
+              <div className="col-12">
+                <label htmlFor="uf-password" className="form-label">Starting password</label>
+                <PasswordInput autoComplete="new-password" {...field('password')} error={errors.password} />
+                <div className="form-text">Give this to the person; they can change it in their profile.</div>
+              </div>
+            )}
             <div className="col-6 col-md-4">
               <label htmlFor="uf-gender" className="form-label">Gender</label>
               <select id="uf-gender" name="gender" className="form-select" value={form.gender} onChange={handleChange}>

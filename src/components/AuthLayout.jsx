@@ -11,7 +11,7 @@ function AuthLayout({ title, subtitle, children }) {
           <img src={IMAGES.logo} alt="" width="64" height="64" className="mb-3" />
           <p className="auth-art-title">No one walks home alone</p>
           <p className="auth-art-text d-none d-sm-block">
-            Follow your loved one's walk live, get SOS alerts instantly, and know when they arrive safely.
+            Walk with a verified partner, share your location, and let your family know you arrived safely.
           </p>
           <img
             src={IMAGES.nightWalk}

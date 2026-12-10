@@ -6,8 +6,9 @@
 
 Night Owl Web is the website half of **Night Owl**, a safety system that matches people
 (mainly female students and working women in Pakistan) who are walking similar routes at night.
-Walkers use the Flutter mobile app; this website serves the **public**, **guardians**
-(family and friends in a walker's trusted circle) and **administrators**.
+The website serves **walkers** (plan a walk, get matched, share location, SOS), **guardians**
+(family and friends in a walker's trusted circle), **administrators** and the **public**.
+The Flutter mobile app can use the same API.
 
 It is a full **MERN** application: **M**ongoDB Atlas · **E**xpress · **R**eact · **N**ode.js.
 
@@ -80,12 +81,20 @@ Other commands: `npm run build` (production build in `dist/`), `npm run lint` (o
 
 ### Demo accounts
 
-The login page has a **Demo accounts** box with a **Use** button that fills in the form. The accounts
-(two guardians) are created by `npm run seed`. The admin password is set privately with `npm run set-admin-password`. Phone login works too: in demo mode the 6-digit code is shown on
-screen, because there is no SMS service yet.
+In demo mode the login page has a **Demo accounts** box with a **Use** button that fills in the form.
+The two walkers and two guardians are defined in
+[`server/src/seed/demoAccounts.js`](server/src/seed/demoAccounts.js) (server only, so no password is
+part of the website code) and are created by `npm run seed`. Phone login works too: in OTP demo mode the
+6-digit code is shown on screen, because there is no SMS service yet. Admins always log in by email.
 
-**Before a presentation**, press **Reset demo data** (admin dashboard, or the demo controls on a live
-map). Walk times are set when the data is created, so after a while walkers correctly turn *Overdue*;
+**The admin password is never in the code.** Set it privately (it asks you in the terminal):
+
+```bash
+cd server
+npm run set-admin-password
+```
+
+**Before a presentation**, press **Reset demo data** on the admin dashboard. Walk times are set when the data is created, so after a while walkers correctly turn *Overdue*;
 a reset makes everything fresh.
 
 ---
@@ -130,14 +139,24 @@ and write data (no admin rights).
 - **Contact / Feedback** — validated form, star rating; messages are **saved in MongoDB**.
 
 ### B. Accounts
-- **Login** — Guardian / Admin role; *University Email* (`.edu.pk`) or *Phone* (`03XX-XXXXXXX` + 6-digit OTP).
-- **Register** — CNIC auto-format and 13-digit check; gender detected from the last digit
+- **Login** — Walker / Guardian / Admin role; *University Email* (`.edu.pk`) or *Phone* (`03XX-XXXXXXX` + 6-digit OTP).
+- **Register** — as a Walker or a Guardian; CNIC auto-format and 13-digit check; gender detected from the last digit
   (odd = male, even = female) and confirmed by the user. **Only the last 4 CNIC digits are stored.**
 - **Show / Hide** button on every password field.
 - **My profile** — edit name, phone and organization; change password; notification settings;
   delete account (needs the password and typing `DELETE`; the only admin cannot delete themselves).
 
-### C. Guardian dashboard
+### C. Walker page (`/walk`)
+- **Plan a walk** — from a list of places in Wah Cantt (or *My current location*), to a place, at a time.
+- **Matching** (on the server) — same gender, start within 1 km, destination within 1.5 km,
+  leaving within 30 minutes. A match starts the walk for both people straight away.
+- **Walking together** — live map with me and my partner, *Share my live location* (browser GPS),
+  **SOS** (alerts my trusted circle), **I've arrived**, *End walk*.
+- **Arrival check** — still walking after the expected time → *Overdue* + an alert to the trusted circle.
+- **Trusted circle** — add / remove people; anyone with a guardian account and the same email is linked
+  and sees my walks live.
+
+### D. Guardian dashboard
 - **Overview** — everyone who added me to their trusted circle, with a live status
   (Walking / Arrived safely / SOS / Overdue). Emergencies first, in red banners with helpline buttons.
 - **Live Tracking** — Leaflet + OpenStreetMap map with start, destination, planned route and path walked.
@@ -146,12 +165,14 @@ and write data (no admin rights).
 - **Alerts** — filters, *Mark seen*, *Mark all as seen*.
 - **Walk History** — search, status filter, pagination.
 
-### D. Admin panel
+### E. Admin panel
 - **Dashboard** — KPI cards and Chart.js charts (walks per day, users by gender, busiest areas),
   **calculated inside MongoDB** with aggregation pipelines. Every chart has a data table.
 - **Users** — search, filters, sorting, pagination and full CRUD (add, view, edit, verify, block, delete).
 - **Reports** — resolve, dismiss, block user & resolve, reopen.
 - **SOS Log** — every alert with a map preview.
+- **Feedback** — messages from the Contact page, with the average rating.
+- New users added by the admin get a **starting password** they can change in their profile.
 
 ### Quality
 - **Responsive** — 360 px, 768 px and 1280 px tested; no sideways scrolling.
@@ -174,6 +195,7 @@ and write data (no admin rights).
 - **Validation in two places** — the website and the server share the same rules
   ([`src/utils/validation.js`](src/utils/validation.js)), and the database schemas enforce them again
   (e.g. the last CNIC digit must match the gender).
+- **Security headers** (no `X-Powered-By`, `nosniff`, no framing, HSTS) set in `vercel.json` and Express.
 - **Secrets** live only in `server/.env` (git-ignored) and in Vercel's settings.
 
 ---
@@ -185,10 +207,12 @@ and write data (no admin rights).
 | Health | `GET /api/health` | anyone |
 | Auth | `POST /api/auth/register`, `/login`, `/otp/request`, `/otp/verify`, `/logout` | anyone |
 | My account | `GET·PATCH·DELETE /api/auth/me`, `PATCH /api/auth/me/settings`, `PATCH /api/auth/password` | logged in |
+| Walker | `GET·POST /api/walker/contacts`, `DELETE /contacts/:id`, `GET·POST /walk`, `POST /walk/location`, `/walk/sos`, `/walk/arrived`, `/walk/cancel` | walkers |
 | Guardian | `GET /api/guardian/overview`, `GET /tracks/:id`, `POST /tracks/:id/safe`, `POST /alerts/:id/seen`, `POST /alerts/seen-all` | guardians |
 | Admin | `GET /api/admin/stats`, `GET·POST /users`, `PATCH·DELETE /users/:uid`, `GET /contacts`, `GET /reports`, `PATCH /reports/:id`, `GET /alerts`, `PATCH /alerts/:id`, `GET /live-tracks`, `GET /feedback` | admins |
 | Feedback | `POST /api/feedback` | anyone |
-| Demo | `POST /api/demo/reset`, `POST /api/demo/tracks/:id/step` | logged in, demo mode only |
+| Config | `GET /api/config` (demo mode on/off, phone login on/off) | anyone |
+| Demo | `POST /api/demo/reset` (admins), `POST /api/demo/tracks/:id/step` (guardian of that walker) | demo mode only |
 
 Errors always look like `{ "message": "...", "fields": { "email": "..." } }`, so the website can show
 each message under the right input.
@@ -204,13 +228,13 @@ night-owl-web/
 ├── index.html
 ├── public/images/          owl_logo.svg, night_walk.svg
 ├── src/                    ── the React website ──
-│   ├── App.jsx             all routes (public, auth, profile, guardian, admin)
+│   ├── App.jsx             all routes (public, auth, profile, walker, guardian, admin)
 │   ├── components/         Navbar, Footer, Layout, ProtectedRoute, MapView, PasswordInput, StatusBadge …
-│   ├── pages/              public/, auth/, guardian/, admin/, Profile.jsx, NotFound.jsx
+│   ├── pages/              public/, auth/, walker/, guardian/, admin/, Profile.jsx, NotFound.jsx
 │   ├── services/           ⭐ the ONLY code that talks to the API
 │   │   ├── api.js            fetch wrapper: token, JSON, errors
 │   │   ├── authService.js    login, OTP, register, profile, password, delete account
-│   │   └── dataService.js    guardian, admin, feedback and demo calls
+│   │   └── dataService.js    walker, guardian, admin, feedback and demo calls
 │   ├── context/, hooks/    logged-in user (AuthProvider, useAuth), useGuardianData, useAsyncData
 │   ├── data/               mockData.js (demo data, also used by the seed), siteContent.js, images.js
 │   ├── utils/              validation.js (shared with the server), format.js, geo.js, chartSetup.js
@@ -222,11 +246,11 @@ night-owl-web/
         ├── app.js          middleware + routes
         ├── config/db.js    Mongoose connection (with a DNS fallback for Atlas)
         ├── models/         User, Contact, WalkRequest, WalkSession, LiveTrack, Alert, Report, Feedback, OtpCode
-        ├── controllers/    auth, guardian, admin
-        ├── routes/         auth, guardian, admin, feedback, demo, health
+        ├── controllers/    auth, walker, guardian, admin
+        ├── routes/         auth, walker, guardian, admin, feedback, config, demo
         ├── middleware/     auth (requireAuth, requireRole), rateLimit, errorHandlers
-        ├── seed/           npm run seed → loads the demo data
-        └── utils/          tokens (JWT), httpError, demo
+        ├── seed/           npm run seed (demo data), npm run set-admin-password
+        └── utils/          tokens (JWT), httpError, demo, arrivalCheck
 ```
 
 ---
@@ -258,9 +282,8 @@ For website and app users to be matched and to see each other's walks, the Flutt
 same API instead of its own database:
 
 - Log in with `POST /api/auth/login` (or the OTP routes) and send the token as `Authorization: Bearer <token>`.
-- Walker features (posting walks, matching, sending GPS to `live_tracks`, SOS) would be added as new
-  routes for the `user` role — the models already exist, and the guardian dashboard will show their
-  data immediately.
+- Walker features use the `/api/walker/...` routes (see section 6), so a walk planned in the app can be
+  matched with one planned on the website, and guardians see both.
 
 ---
 

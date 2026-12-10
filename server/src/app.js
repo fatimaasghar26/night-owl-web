@@ -9,6 +9,7 @@ import adminRoutes from './routes/admin.routes.js'
 import feedbackRoutes from './routes/feedback.routes.js'
 import demoRoutes from './routes/demo.routes.js'
 import configRoutes from './routes/config.routes.js'
+import walkerRoutes from './routes/walker.routes.js'
 import { notFound, errorHandler } from './middleware/errorHandlers.js'
 
 const app = express()
@@ -16,6 +17,7 @@ const app = express()
 // On Render/Vercel the API sits behind a proxy; this makes req.ip the real
 // visitor's address (needed for the login rate limit)
 app.set('trust proxy', 1)
+app.disable('x-powered-by') // don't advertise that we use Express
 
 // ---------- Middleware: runs for every request, top to bottom ----------
 
@@ -38,6 +40,7 @@ app.use((req, res, next) => {
 app.use('/api/health', healthRoutes)
 app.use('/api/config', configRoutes) // public: which features are on (demo, phone login)
 app.use('/api/auth', authRoutes) // login, register, my profile
+app.use('/api/walker', walkerRoutes) // walkers only
 app.use('/api/guardian', guardianRoutes) // guardians only
 app.use('/api/admin', adminRoutes) // admins only
 app.use('/api/feedback', feedbackRoutes) // public Contact form

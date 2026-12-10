@@ -4,7 +4,7 @@ import { Navbar as BsNavbar, Nav, NavDropdown, Container } from 'react-bootstrap
 import { NavLink, Link, useNavigate } from 'react-router-dom'
 import { IMAGES } from '../data/images'
 import { useAuth } from '../hooks/useAuth'
-import { dashboardPath } from '../services/authService'
+import { dashboardPath, ROLE_NAMES } from '../services/authService'
 
 // The public links, kept in one array so it's easy to add/remove a page
 const publicLinks = [
@@ -72,7 +72,7 @@ function Navbar() {
               >
                 <NavDropdown.ItemText>
                   <strong className="d-block">{user.name}</strong>
-                  <small className="text-muted-owl text-capitalize">{user.role}</small>
+                  <small className="text-muted-owl">{ROLE_NAMES[user.role]}</small>
                 </NavDropdown.ItemText>
                 <NavDropdown.Divider />
                 <NavDropdown.Item as={Link} to={dashboardPath(user.role)}>

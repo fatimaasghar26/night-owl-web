@@ -21,6 +21,7 @@ import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
 
 // ---------- Loaded on demand (only when someone opens these pages) ----------
+const WalkerHome = lazy(() => import('./pages/walker/WalkerHome'))
 const GuardianLayout = lazy(() => import('./pages/guardian/GuardianLayout'))
 const Overview = lazy(() => import('./pages/guardian/Overview'))
 const LiveTracking = lazy(() => import('./pages/guardian/LiveTracking'))
@@ -31,6 +32,7 @@ const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
 const UsersManagement = lazy(() => import('./pages/admin/UsersManagement'))
 const Reports = lazy(() => import('./pages/admin/Reports'))
 const SosLog = lazy(() => import('./pages/admin/SosLog'))
+const Feedback = lazy(() => import('./pages/admin/Feedback'))
 const Profile = lazy(() => import('./pages/Profile'))
 
 function App() {
@@ -55,7 +57,12 @@ function App() {
               <Route path="/profile" element={<Profile />} />
             </Route>
 
-            {/* ---------- C. Guardian dashboard (guardians only) ---------- */}
+            {/* ---------- C. Walker page (walkers only; role "user") ---------- */}
+            <Route element={<ProtectedRoute roles={['user']} />}>
+              <Route path="/walk" element={<WalkerHome />} />
+            </Route>
+
+            {/* ---------- D. Guardian dashboard (guardians only) ---------- */}
             {/* ProtectedRoute checks the role, GuardianLayout loads the data + tabs */}
             <Route element={<ProtectedRoute roles={['guardian']} />}>
               <Route element={<GuardianLayout />}>
@@ -66,13 +73,14 @@ function App() {
               </Route>
             </Route>
 
-            {/* ---------- D. Admin panel (admins only) ---------- */}
+            {/* ---------- E. Admin panel (admins only) ---------- */}
             <Route element={<ProtectedRoute roles={['admin']} />}>
               <Route element={<AdminLayout />}>
                 <Route path="/admin" element={<AdminDashboard />} />
                 <Route path="/admin/users" element={<UsersManagement />} />
                 <Route path="/admin/reports" element={<Reports />} />
                 <Route path="/admin/sos" element={<SosLog />} />
+                <Route path="/admin/feedback" element={<Feedback />} />
               </Route>
             </Route>
 

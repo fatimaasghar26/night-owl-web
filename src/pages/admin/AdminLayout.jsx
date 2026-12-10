@@ -25,6 +25,7 @@ function AdminLayout() {
     { to: '/admin/users', label: 'Users', icon: 'users' },
     { to: '/admin/reports', label: 'Reports', icon: 'flag', badge: counts?.openReports, badgeText: 'open' },
     { to: '/admin/sos', label: 'SOS log', icon: 'alert', badge: counts?.unseenSos, badgeText: 'unseen' },
+    { to: '/admin/feedback', label: 'Feedback', icon: 'mail' },
   ]
 
   return (

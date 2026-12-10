@@ -33,7 +33,7 @@ function Footer() {
               <li><Link to="/safety">Safety Tips</Link></li>
               <li><Link to="/about">About Us</Link></li>
               <li><Link to="/contact">Contact & Feedback</Link></li>
-              <li><Link to="/login">Guardian / Admin Login</Link></li>
+              <li><Link to="/login">Log in / Sign up</Link></li>
             </ul>
           </nav>
 

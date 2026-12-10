@@ -1,7 +1,7 @@
 // Login.jsx — two ways to log in:
 //   1. University Email tab: email (.edu.pk) + password
 //   2. Phone tab: 03XX-XXXXXXX → "Send code" → enter the 6-digit OTP
-// Plus a role choice (Guardian / Admin). After login we go back to the page the
+// Plus a role choice (Walker / Guardian / Admin). After login we go back to the page the
 // user originally wanted, or to their dashboard.
 import { useState, useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
@@ -10,7 +10,7 @@ import AuthLayout from '../../components/AuthLayout'
 import RolePicker from '../../components/RolePicker'
 import PasswordInput from '../../components/PasswordInput'
 import { useAuth } from '../../hooks/useAuth'
-import { dashboardPath, peekFlashMessage, clearFlashMessage } from '../../services/authService'
+import { dashboardPath, ROLE_NAMES, peekFlashMessage, clearFlashMessage } from '../../services/authService'
 import { getPublicConfig } from '../../services/dataService'
 import { validateUniEmail, validatePhone, formatPhone } from '../../utils/validation'
 
@@ -20,7 +20,7 @@ function Login() {
   const { user, loginWithEmail, requestOtp, verifyOtp } = useAuth()
   const location = useLocation()
 
-  const [role, setRole] = useState('guardian')
+  const [role, setRole] = useState('user')
   const [tab, setTab] = useState('email')
   const [serverError, setServerError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -46,7 +46,7 @@ function Login() {
 
   // Which optional features the server has on (GET /api/config):
   //   phoneLogin   → show the Phone tab (only while there's a way to get the code)
-  //   demoAccounts → demo GUARDIAN logins for presentations (never the admin's)
+  //   demoAccounts → demo walker + guardian logins for presentations (never the admin's)
   // Until it answers, show neither — the safe default.
   const [config, setConfig] = useState({ phoneLogin: false, demoAccounts: [] })
   useEffect(() => {
@@ -149,7 +149,7 @@ function Login() {
   const spinner = <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />
 
   return (
-    <AuthLayout title="Welcome back" subtitle="Log in to follow your loved ones or manage Night Owl.">
+    <AuthLayout title="Welcome back" subtitle="Log in to plan a walk, follow your loved ones, or manage Night Owl.">
       {flash && (
         <Alert variant="success" role="status">
           {flash}
@@ -292,10 +292,10 @@ function Login() {
       </Tabs>
 
       <p className="text-center mt-4 mb-3">
-        New guardian? <Link to="/register">Create an account</Link>
+        New to Night Owl? <Link to="/register">Create an account</Link>
       </p>
 
-      {/* ---------- Demo accounts — sent by the server only in demo mode, guardians only ---------- */}
+      {/* ---------- Demo accounts — sent by the server only in demo mode, never the admin ---------- */}
       {config.demoAccounts.length > 0 && (
       <details className="demo-box">
         <summary>Demo accounts</summary>
@@ -303,7 +303,7 @@ function Login() {
           {config.demoAccounts.map((a) => (
             <li key={a.email} className="d-flex justify-content-between align-items-center gap-2 py-1">
               <span className="small">
-                <strong className="text-capitalize">{a.role}</strong> · {tab === 'email' ? a.email : a.phone}
+                <strong>{ROLE_NAMES[a.role]}</strong> · {tab === 'email' ? a.email : a.phone}
                 {tab === 'email' && <> · {a.password}</>}
               </span>
               <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => fillDemo(a)}>

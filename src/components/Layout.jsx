@@ -19,6 +19,7 @@ const TITLES = [
   ['/profile', 'My profile'],
   ['/login', 'Log in'],
   ['/register', 'Create an account'],
+  ['/walk', 'My walk'],
   ['/guardian/track', 'Live tracking'],
   ['/guardian/alerts', 'Alerts'],
   ['/guardian/history', 'Walk history'],
@@ -26,6 +27,7 @@ const TITLES = [
   ['/admin/users', 'Users · Admin'],
   ['/admin/reports', 'Reports · Admin'],
   ['/admin/sos', 'SOS log · Admin'],
+  ['/admin/feedback', 'Feedback · Admin'],
   ['/admin', 'Admin dashboard'],
 ]
 

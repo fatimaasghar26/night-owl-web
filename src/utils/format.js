@@ -38,9 +38,12 @@ export function minutesUntil(iso) {
 // "in 12 min" / "now" / "8 min late"
 export function arrivalText(iso) {
   const m = minutesUntil(iso)
-  if (m > 0) return `in ${m} min`
   if (m === 0) return 'now'
-  return `${-m} min late`
+  const late = m < 0
+  const mins = Math.abs(m)
+  // 75 → "1 h 15 min", 3000 → "2 days"
+  const text = mins < 60 ? `${mins} min` : mins < 1440 ? `${Math.floor(mins / 60)} h ${mins % 60} min` : `${Math.floor(mins / 1440)} days`
+  return late ? `${text} late` : `in ${text}`
 }
 
 // Minutes between two ISO times

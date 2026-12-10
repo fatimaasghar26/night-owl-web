@@ -5,6 +5,7 @@
 // server — hiding a button on the website is not enough.
 import { User, Contact, LiveTrack, Alert, WalkSession } from '../models/index.js'
 import { HttpError } from '../utils/httpError.js'
+import { markOverdueWalks } from '../utils/arrivalCheck.js'
 
 // IDs of the walkers who trust this guardian
 async function myWalkerIds(guardianId) {
@@ -25,6 +26,7 @@ async function findMyTrack(guardianId, trackId) {
 // GET /api/guardian/overview → { people, alerts, sessions }
 // Everything the guardian dashboard needs, in one request.
 export async function getOverview(req, res) {
+  await markOverdueWalks() // the automatic arrival check
   const contacts = await Contact.find({ linkedUid: req.user._id })
   const walkerIds = [...new Set(contacts.map((c) => c.ownerUid))]
 
@@ -54,6 +56,7 @@ export async function getOverview(req, res) {
 // GET /api/guardian/tracks/:id → { track, start }
 // start = where the walk began (from the walk session), for the route line on the map
 export async function getTrack(req, res) {
+  await markOverdueWalks()
   const track = await findMyTrack(req.user._id, req.params.id)
   const session = await WalkSession.findById(track.sessionId)
   const start = session?.members?.get(track.ownerUid)?.start || null

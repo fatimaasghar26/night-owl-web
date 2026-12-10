@@ -1,6 +1,9 @@
 // admin.controller.js — everything the admin panel needs (admins only).
 import { User, Contact, WalkSession, WalkRequest, LiveTrack, Alert, Report, Feedback } from '../models/index.js'
-import { HttpError } from '../utils/httpError.js'
+import bcrypt from 'bcryptjs'
+import { HttpError, validationError } from '../utils/httpError.js'
+import { validatePassword } from '../../../src/utils/validation.js'
+import { markOverdueWalks } from '../utils/arrivalCheck.js'
 
 const DAYS = 14
 const TIME_ZONE = 'Asia/Karachi' // count "walks per day" in Pakistan time, not the server's
@@ -15,6 +18,7 @@ const dayLabel = (date) => date.toLocaleDateString('en-PK', { day: 'numeric', mo
 // every document to the browser to count there.
 // ===========================================================================
 export async function getStats(req, res) {
+  await markOverdueWalks() // the automatic arrival check
   const since = new Date(Date.now() - DAYS * 86400000)
 
   const [userTotals, genderGroups, walksByDay, areaGroups, activeSos, openReports] = await Promise.all([
@@ -92,9 +96,15 @@ export async function listUsers(req, res) {
   res.json({ users: await User.find().sort({ createdAt: -1 }) })
 }
 
-// POST /api/admin/users — e.g. adding a walker by hand (they'll log in through the app)
+// POST /api/admin/users — adding someone by hand, with a starting password they can change later
 export async function createUser(req, res) {
-  const user = await User.create({ ...pickUserFields(req.body), walksCompleted: 0 })
+  const { password = '' } = req.body
+  validationError({ password: validatePassword(password) })
+  const user = await User.create({
+    ...pickUserFields(req.body),
+    walksCompleted: 0,
+    passwordHash: await bcrypt.hash(password, 10),
+  })
   res.status(201).json({ user })
 }
 
@@ -164,6 +174,7 @@ export async function updateReport(req, res) {
 // SOS log
 // ===========================================================================
 export async function listAlerts(req, res) {
+  await markOverdueWalks()
   res.json({ alerts: await Alert.find().sort({ createdAt: -1 }) })
 }
 

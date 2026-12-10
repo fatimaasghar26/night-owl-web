@@ -15,8 +15,8 @@ It is a full **MERN** application: **M**ongoDB Atlas · **E**xpress · **R**eact
 | --- | --- |
 | Course | Web Development — BS Computer Science |
 | University | COMSATS University Islamabad, Wah Campus |
-| Website | Fatima Asghar (FA24-BCS-091) |
-| Mobile app | Saher Irfan (FA24-BCS-189) |
+| Website | Fatima Asghar |
+| Mobile app | Saher Irfan |
 
 ---
 
@@ -81,8 +81,7 @@ Other commands: `npm run build` (production build in `dist/`), `npm run lint` (o
 ### Demo accounts
 
 The login page has a **Demo accounts** box with a **Use** button that fills in the form. The accounts
-(one admin, two guardians) are defined in [`src/data/mockData.js`](src/data/mockData.js) (`DEMO_ACCOUNTS`)
-and are created by `npm run seed`. Phone login works too: in demo mode the 6-digit code is shown on
+(two guardians) are created by `npm run seed`. The admin password is set privately with `npm run set-admin-password`. Phone login works too: in demo mode the 6-digit code is shown on
 screen, because there is no SMS service yet.
 
 **Before a presentation**, press **Reset demo data** (admin dashboard, or the demo controls on a live
@@ -265,25 +264,7 @@ same API instead of its own database:
 
 ---
 
-## 10. Screenshots
-
-> Replace these placeholders with your own screenshots (save them in `docs/screenshots/`).
-
-| Page | Screenshot |
-| --- | --- |
-| Home | `![Home](docs/screenshots/home.png)` |
-| Login (email + phone OTP) | `![Login](docs/screenshots/login.png)` |
-| Register (CNIC gender detection) | `![Register](docs/screenshots/register.png)` |
-| My profile | `![Profile](docs/screenshots/profile.png)` |
-| Guardian overview | `![Guardian overview](docs/screenshots/guardian-overview.png)` |
-| Live tracking map | `![Live tracking](docs/screenshots/live-tracking.png)` |
-| Admin dashboard (charts) | `![Admin dashboard](docs/screenshots/admin-dashboard.png)` |
-| Users management | `![Users](docs/screenshots/admin-users.png)` |
-| Mobile view | `![Mobile](docs/screenshots/mobile.png)` |
-
----
-
-## 11. Tech stack
+## 10. Tech stack
 
 | Part | Technology |
 | --- | --- |

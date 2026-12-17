@@ -2,7 +2,7 @@
 
 > **No one walks home alone.**
 
-**Live site:** https://night-owl-web-sooty.vercel.app
+**Live site:** https://night-owl-web-psi.vercel.app
 
 Night Owl Web is the website half of **Night Owl**, a safety system that matches people
 (mainly female students and working women in Pakistan) who are walking similar routes at night.
@@ -128,7 +128,7 @@ gives a 404).
 | `DEMO_MODE` | `true` only while presenting — "Reset demo data" + simulated walking. Leave unset / `false` for a real launch |
 | `DEMO_WALKER_PASSWORD`, `DEMO_GUARDIAN_PASSWORD` | Only with `DEMO_MODE=true`: passwords for the demo accounts (secret) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Email account for "verify your email" links. Without it, admins verify new users by hand |
-| `APP_URL` | The site's address for links in emails, e.g. `https://night-owl-web-sooty.vercel.app` |
+| `APP_URL` | The site's address for links in emails, e.g. `https://night-owl-web-psi.vercel.app` |
 
 `OTP_DEMO_MODE` is ignored on Vercel: phone login stays off until a real SMS service is connected,
 because a code shown on screen would let anyone log in with only a phone number.

@@ -19,7 +19,8 @@ async function main() {
   if (!(await connectDatabase())) process.exit(1)
   const { LiveTrack, Alert } = models
 
-  const phones = await LiveTrack.updateMany({ ownerPhone: { $exists: true } }, { $unset: { ownerPhone: '' } })
+  // The raw collection: Mongoose would ignore a field the schema no longer has
+  const phones = await LiveTrack.collection.updateMany({ ownerPhone: { $exists: true } }, { $unset: { ownerPhone: '' } })
   console.log(`  ✔ live_tracks: removed the phone number from ${phones.modifiedCount} document(s)`)
 
   const duplicates = await Alert.aggregate([

@@ -16,11 +16,14 @@ if (process.env.NODE_ENV === 'production' && !process.argv.includes('--force')) 
 async function main() {
   if (!(await connectDatabase())) process.exit(1)
   console.log('\nResetting collections…')
-  const { collections, adminHasPassword } = await seedDatabase()
+  const { collections, adminHasPassword, demoLoginsSkipped } = await seedDatabase()
   for (const { collection, count } of collections) {
     console.log(`  ✔ ${collection.padEnd(14)} ${String(count).padStart(3)} documents`)
   }
-  console.log('\nDemo walker + guardian logins: server/src/seed/demoAccounts.js')
+  console.log('\nDemo walker + guardian emails: server/src/seed/demoAccounts.js')
+  if (demoLoginsSkipped) {
+    console.log('⚠  DEMO_WALKER_PASSWORD / DEMO_GUARDIAN_PASSWORD not set in server/.env — those demo accounts have no login.')
+  }
   console.log(
     adminHasPassword
       ? 'Admin: your private admin password was kept.'

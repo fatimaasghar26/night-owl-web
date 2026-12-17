@@ -38,10 +38,22 @@ export async function verifyOtp(phone, code, role) {
   return keepSession(await api.post('/auth/otp/verify', { phone, code, role }))
 }
 
-// ---------- Register (creates a Guardian account) ----------
+// ---------- Register (Walker or Guardian; starts unverified) ----------
+// Returns { user, emailSent } — emailSent = false if the verification email couldn't go out
 export async function register({ name, email, password, cnic, genderConfirmed, role }) {
-  return keepSession(await api.post('/auth/register', { name, email, password, cnic, genderConfirmed, role }))
+  const data = await api.post('/auth/register', { name, email, password, cnic, genderConfirmed, role })
+  return { user: keepSession(data), emailSent: data.emailSent }
 }
+
+// ---------- Email verification ----------
+// The link in the email opens /verify-email?token=… → this marks the account verified
+export async function verifyEmail(token) {
+  const { user } = await api.post('/auth/verify-email', { token })
+  return user
+}
+
+// Logged in but not verified yet → email a new link. Returns { message, emailSent }
+export const resendVerification = () => api.post('/auth/verify-email/resend')
 
 // ---------- Session ----------
 // On page load: if we have a token, ask the server who we are

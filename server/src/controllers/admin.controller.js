@@ -1,5 +1,6 @@
 // admin.controller.js — everything the admin panel needs (admins only).
 import { User, Contact, WalkSession, WalkRequest, LiveTrack, Alert, Report, Feedback } from '../models/index.js'
+import { linkGuardianContacts } from '../utils/emailVerification.js'
 import bcrypt from 'bcryptjs'
 import { HttpError, validationError } from '../utils/httpError.js'
 import { validatePassword } from '../../../src/utils/validation.js'
@@ -105,6 +106,7 @@ export async function createUser(req, res) {
     walksCompleted: 0,
     passwordHash: await bcrypt.hash(password, 10),
   })
+  await linkGuardianContacts(user) // a verified guardian added by hand: connect their walkers
   res.status(201).json({ user })
 }
 
@@ -123,8 +125,13 @@ export async function updateUser(req, res) {
     throw new HttpError(409, 'This is the only admin. Make another user an admin first.')
   }
 
+  const oldEmail = user.email
   user.set(changes)
   await user.save() // runs the schema rules, e.g. CNIC digit must match gender
+
+  // New email → the old trusted-circle links were for the old address: drop them
+  if (user.email !== oldEmail) await Contact.updateMany({ linkedUid: user._id }, { linkedUid: null })
+  await linkGuardianContacts(user) // e.g. the admin just verified this guardian
   res.json({ user })
 }
 

@@ -12,6 +12,24 @@ async function myWalkerIds(guardianId) {
   return Contact.distinct('ownerUid', { linkedUid: guardianId })
 }
 
+// A track as a guardian sees it: plus the walker's phone, so the guardian can call them.
+// (The phone is not stored on the track, because the walking partner can read tracks.)
+export async function trackForGuardian(track) {
+  const owner = await User.findById(track.ownerUid).select('phone')
+  return { ...track.toJSON(), ownerPhone: owner?.phone || '' }
+}
+
+// A walk session as a guardian may see it. The session also holds the PARTNER's start,
+// destination and live location — but the partner never added this guardian, so the
+// guardian only gets the partner's name.
+function sessionForGuardian(session, walkerIds) {
+  const { members = {}, ...rest } = session.toJSON()
+  const visible = Object.fromEntries(
+    Object.entries(members).map(([uid, member]) => [uid, walkerIds.includes(uid) ? member : { name: member.name }]),
+  )
+  return { ...rest, members: visible }
+}
+
 // Load a live track, but only if it belongs to one of my walkers
 async function findMyTrack(guardianId, trackId) {
   const track = await LiveTrack.findById(trackId)
@@ -35,7 +53,7 @@ export async function getOverview(req, res) {
     User.find({ _id: { $in: walkerIds } }).select('name phone gender'),
     LiveTrack.find({ ownerUid: { $in: walkerIds } }).sort({ updatedAt: -1 }),
     Alert.find({ uid: { $in: walkerIds } }).sort({ createdAt: -1 }),
-    WalkSession.find({ participants: { $in: walkerIds } }).sort({ departAt: -1 }),
+    WalkSession.find({ participants: { $in: walkerIds }, status: { $ne: 'proposed' } }).sort({ departAt: -1 }),
   ])
 
   const people = contacts.map((contact) => {
@@ -50,7 +68,7 @@ export async function getOverview(req, res) {
     }
   })
 
-  res.json({ people, alerts, sessions })
+  res.json({ people, alerts, sessions: sessions.map((s) => sessionForGuardian(s, walkerIds)) })
 }
 
 // GET /api/guardian/tracks/:id → { track, start }
@@ -60,7 +78,7 @@ export async function getTrack(req, res) {
   const track = await findMyTrack(req.user._id, req.params.id)
   const session = await WalkSession.findById(track.sessionId)
   const start = session?.members?.get(track.ownerUid)?.start || null
-  res.json({ track, start })
+  res.json({ track: await trackForGuardian(track), start })
 }
 
 // POST /api/guardian/tracks/:id/safe → "I've spoken to them, they're safe"
@@ -73,7 +91,7 @@ export async function markTrackSafe(req, res) {
   track.updatedAt = new Date()
   await track.save()
   await Alert.updateMany({ trackId: track._id, seen: false }, { seen: true }) // their alerts are handled
-  res.json({ track })
+  res.json({ track: await trackForGuardian(track) })
 }
 
 // POST /api/guardian/alerts/:id/seen

@@ -1,8 +1,8 @@
 // PlanWalk.jsx — the form to plan a walk: from where, to where, and when.
 // Places are picked from a list of known spots in Wah Cantt, or "My current location"
 // (the browser asks the user for permission first).
-// After sending, the SERVER looks for a partner (same gender, start ≤ 1 km,
-// destination ≤ 1.5 km, leaving within 30 minutes).
+// After sending, the page shows a ranked list of possible partners (same gender,
+// start ≤ 1 km, destination ≤ 1.5 km, leaving within 30 minutes) — see Matches.jsx.
 import { useState } from 'react'
 import { Alert, Spinner } from 'react-bootstrap'
 import { PLACES } from '../../data/mockData'
@@ -42,7 +42,7 @@ function PlanWalk({ onPlanned }) {
     try {
       const start = from === HERE ? await currentPosition() : PLACES[from]
       const state = await planWalk({ start, destination: PLACES[to], departAt: new Date(when).toISOString() })
-      onPlanned(state) // tell the parent page what the server said (waiting / matched)
+      onPlanned(state) // tell the parent page what the server said (now looking for a partner)
     } catch (err) {
       setError(err.fields ? Object.values(err.fields).filter(Boolean).join(' ') : err.message)
       setSending(false)

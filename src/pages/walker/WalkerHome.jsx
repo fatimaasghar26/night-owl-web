@@ -1,7 +1,8 @@
 // WalkerHome.jsx — the walker's page (/walk). It shows one of three things:
 //   1. Nothing planned   → the "Plan a walk" form
-//   2. Waiting           → "Looking for a partner…" (the page checks again every 5 s)
-//   3. Walking together  → live map, my partner, and the SOS / I've arrived / End walk buttons
+//   2. Looking           → ranked partners: send / accept / decline / withdraw walk requests
+//                          (Matches.jsx; the page checks again every 5 s)
+//   3. Walking together  → live map, my partner, chat, and the SOS / I've arrived / End walk buttons
 // The trusted circle card is always shown on the side.
 //
 // LOCATION SHARING: while walking, the browser's GPS (navigator.geolocation.watchPosition)
@@ -17,9 +18,11 @@ import StatusBadge from '../../components/StatusBadge'
 import ConfirmModal from '../../components/ConfirmModal'
 import Icon from '../../components/Icon'
 import { toLatLng } from '../../utils/geo'
-import { formatTime, formatDateTime, arrivalText } from '../../utils/format'
+import { formatTime, arrivalText } from '../../utils/format'
 import PlanWalk from './PlanWalk'
 import TrustedCircle from './TrustedCircle'
+import Matches from './Matches'
+import Chat from './Chat'
 
 const REFRESH_MS = 5000
 
@@ -95,12 +98,15 @@ function WalkerHome() {
         <div className="row g-4">
           <div className="col-12 col-lg-7">
             {walk?.session ? (
-              <WalkingNow walk={walk} sharing={sharing} setSharing={setSharing} busy={busy}
-                onSos={() => setConfirm('sos')}
-                onArrived={() => run(markArrived, "Glad you're home safe! Your walk is complete.")}
-                onEnd={() => setConfirm('cancel')} />
+              <>
+                <WalkingNow walk={walk} sharing={sharing} setSharing={setSharing} busy={busy}
+                  onSos={() => setConfirm('sos')}
+                  onArrived={() => run(markArrived, "Glad you're home safe! Your walk is complete.")}
+                  onEnd={() => setConfirm('cancel')} />
+                <Chat sessionId={walk.session.id} myUid={user.uid} partnerName={walk.partner.name} />
+              </>
             ) : walk?.request ? (
-              <Waiting request={walk.request} busy={busy} onCancel={() => run(cancelWalk)} />
+              <Matches walk={walk} busy={busy} onChange={setWalk} onNotice={setNotice} onCancel={() => run(cancelWalk)} />
             ) : (
               <PlanWalk onPlanned={setWalk} />
             )}
@@ -136,25 +142,6 @@ function WalkerHome() {
   )
 }
 
-// ---------- 2. Waiting for a partner ----------
-function Waiting({ request, busy, onCancel }) {
-  return (
-    <section className="card shadow-sm">
-      <div className="card-body text-center py-5">
-        <div className="spinner-border text-primary mb-3" aria-hidden="true" />
-        <h2 className="h5">Looking for a walking partner…</h2>
-        <p className="mb-1">
-          {request.start.address} → {request.destination.address}
-        </p>
-        <p className="small text-muted-owl">Leaving {formatDateTime(request.departAt)}. This page updates by itself.</p>
-        <button type="button" className="btn btn-outline-danger" onClick={onCancel} disabled={busy}>
-          Cancel this walk
-        </button>
-      </div>
-    </section>
-  )
-}
-
 // ---------- 3. Walking together ----------
 function WalkingNow({ walk, sharing, setSharing, busy, onSos, onArrived, onEnd }) {
   const { myTrack, partner, start } = walk
@@ -177,11 +164,6 @@ function WalkingNow({ walk, sharing, setSharing, busy, onSos, onArrived, onEnd }
               To {myTrack.destination.address} · expected by {formatTime(myTrack.expectedArrivalAt)} (
               {arrivalText(myTrack.expectedArrivalAt)})
             </p>
-            {partner.phone && (
-              <a className="small" href={`tel:${partner.phone}`}>
-                <Icon name="phone" size={14} /> Call {partner.name?.split(' ')[0]}
-              </a>
-            )}
           </div>
           <StatusBadge status={myTrack.status} />
         </div>

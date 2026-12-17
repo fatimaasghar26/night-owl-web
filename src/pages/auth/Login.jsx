@@ -46,7 +46,7 @@ function Login() {
 
   // Which optional features the server has on (GET /api/config):
   //   phoneLogin   → show the Phone tab (only while there's a way to get the code)
-  //   demoAccounts → demo walker + guardian logins for presentations (never the admin's)
+  //   demoAccounts → demo walker + guardian EMAILS for presentations (never a password)
   // Until it answers, show neither — the safe default.
   const [config, setConfig] = useState({ phoneLogin: false, demoAccounts: [] })
   useEffect(() => {
@@ -133,17 +133,14 @@ function Login() {
     setServerError('')
   }
 
-  // Fill the form with a demo account (for testing / presenting)
+  // Fill in a demo account's email (for presenting); the presenter types the password
   function fillDemo(account) {
     setRole(account.role)
     setServerError('')
-    if (tab === 'email') {
-      setEmail(account.email)
-      setPassword(account.password)
-    } else {
-      changeNumber()
-      setPhone(account.phone)
-    }
+    setTab('email')
+    setEmail(account.email)
+    setPassword('')
+    setTimeout(() => document.getElementById('login-password')?.focus(), 0)
   }
 
   const spinner = <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />
@@ -299,12 +296,12 @@ function Login() {
       {config.demoAccounts.length > 0 && (
       <details className="demo-box">
         <summary>Demo accounts</summary>
-        <ul className="list-unstyled mb-0 mt-2">
+        <p className="small text-muted-owl mt-2 mb-1">Passwords are set privately on the server (server/.env).</p>
+        <ul className="list-unstyled mb-0">
           {config.demoAccounts.map((a) => (
             <li key={a.email} className="d-flex justify-content-between align-items-center gap-2 py-1">
               <span className="small">
-                <strong>{ROLE_NAMES[a.role]}</strong> · {tab === 'email' ? a.email : a.phone}
-                {tab === 'email' && <> · {a.password}</>}
+                <strong>{ROLE_NAMES[a.role]}</strong> · {a.email}
               </span>
               <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => fillDemo(a)}>
                 Use

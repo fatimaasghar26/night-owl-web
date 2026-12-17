@@ -1,7 +1,7 @@
 // AuthProvider.jsx — wraps the whole app (see App.jsx) and shares:
 //   user      → the logged-in user object, or null
 //   loading   → true while we check if someone is already logged in
-//   loginWithEmail, requestOtp, verifyOtp, register, logout
+//   loginWithEmail, requestOtp, verifyOtp, register, verifyEmail, resendVerification, logout
 import { useState, useEffect } from 'react'
 import { AuthContext } from './AuthContext'
 import * as authService from '../services/authService'
@@ -40,10 +40,18 @@ export function AuthProvider({ children }) {
     return u
   }
 
+  // Returns the new user; emailSent tells the page whether the verification email went out
   async function register(details) {
-    const u = await authService.register(details)
+    const { user: u, emailSent } = await authService.register(details)
     setUser(u)
-    return u
+    return { ...u, emailSent }
+  }
+
+  // Opening the emailed link: if this browser is logged in as that person, update them too
+  async function verifyEmail(token) {
+    const verified = await authService.verifyEmail(token)
+    setUser((current) => (current?.uid === verified.uid ? verified : current))
+    return verified
   }
 
   function logout() {
@@ -78,6 +86,8 @@ export function AuthProvider({ children }) {
     requestOtp: authService.requestOtp, // doesn't change the user, so no wrapper needed
     verifyOtp,
     register,
+    verifyEmail,
+    resendVerification: authService.resendVerification,
     logout,
     updateProfile,
     updateSettings,

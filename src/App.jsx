@@ -19,6 +19,7 @@ import About from './pages/public/About'
 import Contact from './pages/public/Contact'
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
+import VerifyEmail from './pages/auth/VerifyEmail'
 
 // ---------- Loaded on demand (only when someone opens these pages) ----------
 const WalkerHome = lazy(() => import('./pages/walker/WalkerHome'))
@@ -51,6 +52,7 @@ function App() {
             {/* ---------- B. Authentication ---------- */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
 
             {/* ---------- My profile (any logged-in user, so no roles list) ---------- */}
             <Route element={<ProtectedRoute />}>

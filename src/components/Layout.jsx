@@ -9,6 +9,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import Navbar from './Navbar'
 import Footer from './Footer'
 import Loading from './Loading'
+import VerifyEmailBanner from './VerifyEmailBanner'
 
 // Page titles by URL. The first matching prefix wins, so more specific paths come first.
 const TITLES = [
@@ -19,6 +20,7 @@ const TITLES = [
   ['/profile', 'My profile'],
   ['/login', 'Log in'],
   ['/register', 'Create an account'],
+  ['/verify-email', 'Verify your email'],
   ['/walk', 'My walk'],
   ['/guardian/track', 'Live tracking'],
   ['/guardian/alerts', 'Alerts'],
@@ -62,6 +64,7 @@ function Layout() {
       </a>
 
       <Navbar />
+      <VerifyEmailBanner />
 
       <main id="main-content" ref={mainRef} className="app-main" tabIndex="-1">
         <Suspense fallback={<Loading message="Loading page…" />}>

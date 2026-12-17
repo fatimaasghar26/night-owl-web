@@ -5,10 +5,11 @@
 // and sends it back as "Authorization: Bearer <token>" on later requests.
 import crypto from 'node:crypto'
 import bcrypt from 'bcryptjs'
-import { User, Contact, OtpCode } from '../models/index.js'
+import { User, Contact, OtpCode, EmailToken } from '../models/index.js'
 import { signToken } from '../utils/tokens.js'
 import { HttpError, validationError } from '../utils/httpError.js'
 import { isOtpDemoMode } from '../utils/demo.js'
+import { sendVerificationEmail, linkGuardianContacts, hashToken } from '../utils/emailVerification.js'
 import {
   validateName,
   validateUniEmail,
@@ -76,7 +77,7 @@ export async function register(req, res) {
     name,
     email: cleanEmail,
     organization: cleanEmail.split('@')[1], // e.g. "cuiwah.edu.pk"
-    verified: true, // the .edu.pk email counts as verified for now
+    verified: false, // becomes true when they open the link we email them
     verifiedVia: 'email',
     gender: genderFromCnic(digits),
     cnicLast4: digits.slice(-4), // PRIVACY: the full CNIC is never stored
@@ -84,12 +85,49 @@ export async function register(req, res) {
     passwordHash: await bcrypt.hash(password, SALT_ROUNDS),
   })
 
-  // A new guardian: if a walker already added this email to their trusted circle, connect them now
-  if (role === 'guardian') {
-    await Contact.updateMany({ email: cleanEmail, linkedUid: null }, { linkedUid: user._id })
-  }
+  // Guardians are connected to walkers only AFTER the email is verified (see verifyEmail),
+  // so nobody can register with someone else's email and follow their family.
+  const emailSent = await sendVerificationEmail(user)
+  res.status(201).json({ ...authResponse(user), emailSent })
+}
 
-  res.status(201).json(authResponse(user))
+// ---------------------------------------------------------------------------
+// POST /api/auth/verify-email   { token }  — the link from the email
+// ---------------------------------------------------------------------------
+export async function verifyEmail(req, res) {
+  const { token = '' } = req.body
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) {
+    throw new HttpError(400, 'This verification link is not valid.')
+  }
+  // findOneAndDelete: the link works only once, even if it is opened twice at the same time
+  const record = await EmailToken.findOneAndDelete({ _id: hashToken(token) })
+  if (!record || record.expiresAt < new Date()) {
+    throw new HttpError(400, 'This verification link has expired or was already used. Log in and ask for a new one.')
+  }
+  const user = await User.findById(record.uid)
+  if (!user) throw new HttpError(404, 'This account no longer exists.')
+
+  if (!user.verified) {
+    user.verified = true
+    user.verifiedVia = 'email'
+    await user.save()
+  }
+  await linkGuardianContacts(user)
+  res.json({ message: 'Your email is verified.', user })
+}
+
+// ---------------------------------------------------------------------------
+// POST /api/auth/verify-email/resend — logged in, not verified yet
+// ---------------------------------------------------------------------------
+export async function resendVerification(req, res) {
+  if (req.user.verified) return res.json({ message: 'Your email is already verified.', emailSent: false })
+  const emailSent = await sendVerificationEmail(req.user)
+  res.json({
+    message: emailSent
+      ? `We sent a new link to ${req.user.email}.`
+      : "We couldn't send the email right now. Please contact the Night Owl team to verify your account.",
+    emailSent,
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -141,11 +179,13 @@ export async function requestOtp(req, res) {
     { upsert: true }, // create it, or replace the old code for this phone
   )
 
-  // A real SMS service (e.g. Twilio) would send `code` to the phone here.
+  // A real SMS service (e.g. Twilio) would send `code` to the phone here. Until then the
+  // code is returned on screen — which is why OTP demo mode can never be on in production
+  // (checkPhoneLoginAllowed → isOtpDemoMode).
   res.json({
     message: `A 6-digit code was sent to ${phone}.`,
     expiresInMinutes: OTP_MINUTES,
-    demoCode: code, // only reachable in OTP demo mode (checked above)
+    ...(isOtpDemoMode() ? { demoCode: code } : {}),
   })
 }
 
@@ -257,6 +297,7 @@ export async function deleteMe(req, res) {
   await Contact.updateMany({ linkedUid: user._id }, { linkedUid: null })
   // A walker's own trusted circle is their personal data: delete it with the account
   await Contact.deleteMany({ ownerUid: user._id })
+  await EmailToken.deleteMany({ uid: user._id })
   await user.deleteOne()
   res.status(204).end()
 }

@@ -60,6 +60,10 @@ npm run server:install   # API (server/)
 | `JWT_SECRET` | A long random string that signs login tokens: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `PORT` | `5050` |
 | `CLIENT_URL` | `http://localhost:5173` |
+| `DEMO_MODE` | `true` on your computer for presentations (Reset demo data, simulated walking, demo emails on Login) |
+| `DEMO_WALKER_PASSWORD`, `DEMO_GUARDIAN_PASSWORD` | Your own passwords for the demo accounts (8+ characters, letters and a number) |
+| `OTP_DEMO_MODE` | `true` only to try phone login locally — the code is shown on screen. Always off in production |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional. Without them, "verify your email" links are printed in the server console |
 
 `server/.env` is ignored by git — never commit it.
 
@@ -81,11 +85,13 @@ Other commands: `npm run build` (production build in `dist/`), `npm run lint` (o
 
 ### Demo accounts
 
-In demo mode the login page has a **Demo accounts** box with a **Use** button that fills in the form.
-The two walkers and two guardians are defined in
-[`server/src/seed/demoAccounts.js`](server/src/seed/demoAccounts.js) (server only, so no password is
-part of the website code) and are created by `npm run seed`. Phone login works too: in OTP demo mode the
-6-digit code is shown on screen, because there is no SMS service yet. Admins always log in by email.
+In demo mode the login page has a **Demo accounts** box with a **Use** button that fills in the email.
+The two walkers and two guardians are listed in
+[`server/src/seed/demoAccounts.js`](server/src/seed/demoAccounts.js) and created by `npm run seed`.
+**No password is in the code or sent to the browser:** the demo passwords come from
+`DEMO_WALKER_PASSWORD` / `DEMO_GUARDIAN_PASSWORD` in `server/.env`, and the presenter types them.
+Phone login only works on your own computer with `OTP_DEMO_MODE=true` (the code is shown on screen,
+because there is no SMS service yet). It is always off in production. Admins always log in by email.
 
 **The admin password is never in the code.** Set it privately (it asks you in the terminal):
 
@@ -119,8 +125,13 @@ gives a 404).
 | --- | --- |
 | `MONGODB_URI` | Atlas connection string (secret) |
 | `JWT_SECRET` | Long random string (secret) — different from the local one |
-| `DEMO_MODE` | `true` — "Reset demo data" + simulated walking. Set `false` for a real launch |
-| `OTP_DEMO_MODE` | `true` — show OTP codes on screen. Set `false` once an SMS service is connected |
+| `DEMO_MODE` | `true` only while presenting — "Reset demo data" + simulated walking. Leave unset / `false` for a real launch |
+| `DEMO_WALKER_PASSWORD`, `DEMO_GUARDIAN_PASSWORD` | Only with `DEMO_MODE=true`: passwords for the demo accounts (secret) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Email account for "verify your email" links. Without it, admins verify new users by hand |
+| `APP_URL` | The site's address for links in emails, e.g. `https://night-owl-web-sooty.vercel.app` |
+
+`OTP_DEMO_MODE` is ignored on Vercel: phone login stays off until a real SMS service is connected,
+because a code shown on screen would let anyone log in with only a phone number.
 
 After changing a variable, redeploy (Deployments → ⋯ → Redeploy) — settings only apply to new builds.
 
@@ -141,7 +152,10 @@ and write data (no admin rights).
 - **Contact / Feedback** — validated form, star rating; messages are **saved in MongoDB**.
 
 ### B. Accounts
-- **Login** — Walker / Guardian / Admin role; *University Email* (`.edu.pk`) or *Phone* (`03XX-XXXXXXX` + 6-digit OTP).
+- **Login** — Walker / Guardian / Admin role; *University Email* (`.edu.pk`). *Phone* (`03XX-XXXXXXX` + 6-digit OTP)
+  only in local OTP demo mode.
+- **Email verification** — new accounts get a one-time link (24 hours). Until it is opened, walkers can't post
+  walks and guardians aren't connected to anyone's trusted circle. A yellow bar offers *Resend link*.
 - **Register** — as a Walker or a Guardian; CNIC auto-format and 13-digit check; gender detected from the last digit
   (odd = male, even = female) and confirmed by the user. **Only the last 4 CNIC digits are stored.**
 - **Show / Hide** button on every password field.
@@ -150,9 +164,12 @@ and write data (no admin rights).
 
 ### C. Walker page (`/walk`)
 - **Plan a walk** — from a list of places in Wah Cantt (or *My current location*), to a place, at a time.
-- **Matching** (on the server) — same gender, start within 1 km, destination within 1.5 km,
-  leaving within 30 minutes. A match starts the walk for both people straight away.
-- **Walking together** — live map with me and my partner, *Share my live location* (browser GPS),
+- **Find a partner** — a ranked list (score 0–100, same formula as the mobile app) of people of the same
+  gender starting within 1 km, going within 1.5 km of my destination and leaving within 30 minutes.
+- **Walk requests** — *Send walk request*, *Accept*, *Decline*, *Withdraw*. If two people ask each other,
+  they are matched at once. Accepting starts the walk for both.
+- **Chat** with my walking partner, with quick replies (same as the mobile app).
+- **Walking together** — live map with me and my partner (no phone numbers are shared), *Share my live location* (browser GPS),
   **SOS** (alerts my trusted circle), **I've arrived**, *End walk*.
 - **Arrival check** — still walking after the expected time → *Overdue* + an alert to the trusted circle.
 - **Trusted circle** — add / remove people; anyone with a guardian account and the same email is linked
@@ -192,7 +209,10 @@ and write data (no admin rights).
 - **Every private route is checked on the server** (`requireAuth`, `requireRole`), not just hidden in the website.
 - **Privacy rule:** a guardian only ever receives data about walkers who added them to their trusted circle;
   anything else returns "not found".
-- **Rate limits** on login, OTP and the contact form, to stop password guessing and spam.
+- **Rate limits** on login, OTP, email links, chat and the contact form, to stop password guessing and spam.
+  The counters are stored in MongoDB, so they also work on Vercel, where every request can hit a new server.
+- **No double matches / duplicate alerts:** accepting a walk request, completing a walk and the overdue check
+  are single atomic database updates, backed by unique indexes.
 - **OTP codes** are stored hashed, expire after 5 minutes, work once, and are deleted after 5 wrong tries.
 - **Validation in two places** — the website and the server share the same rules
   ([`src/utils/validation.js`](src/utils/validation.js)), and the database schemas enforce them again

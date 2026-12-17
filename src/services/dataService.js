@@ -13,9 +13,23 @@ export const getMyContacts = async () => (await api.get('/walker/contacts')).con
 export const addContact = async (contact) => (await api.post('/walker/contacts', contact)).contact
 export const removeContact = (id) => api.delete(`/walker/contacts/${id}`)
 
-// {} = nothing planned · { request } = waiting for a partner · { session, myTrack, partner, start } = walking
+// {} = nothing planned
+// { request, candidates, incoming } = looking for a partner (candidates ranked best first)
+// { session, myTrack, partner, start } = walking
 export const getMyWalk = () => api.get('/walker/walk')
 export const planWalk = (walk) => api.post('/walker/walk', walk)
+
+// Walk requests between walkers. Each returns the new walk state (like getMyWalk);
+// sendWalkRequest also returns result: 'sent' | 'alreadySent' | 'matched'
+export const sendWalkRequest = (requestId) => api.post('/walker/walk/proposals', { requestId })
+export const acceptWalkRequest = (sessionId) => api.post(`/walker/walk/proposals/${sessionId}/accept`)
+export const declineWalkRequest = (sessionId) => api.post(`/walker/walk/proposals/${sessionId}/decline`)
+export const withdrawWalkRequest = (sessionId) => api.post(`/walker/walk/proposals/${sessionId}/withdraw`)
+
+// Chat with my walking partner (after = only messages newer than this time)
+export const getMessages = async (sessionId, after) =>
+  (await api.get(`/chat/${sessionId}/messages${after ? `?after=${encodeURIComponent(after)}` : ''}`)).messages
+export const sendMessage = async (sessionId, text) => (await api.post(`/chat/${sessionId}/messages`, { text })).message
 export const shareLocation = (lat, lng) => api.post('/walker/walk/location', { lat, lng })
 export const pressSos = () => api.post('/walker/walk/sos')
 export const markArrived = () => api.post('/walker/walk/arrived')
@@ -69,7 +83,7 @@ export const updateAlert = async (id, changes) => (await api.patch(`/admin/alert
 // ===========================================================================
 
 // Which optional features this server has on:
-// { demoMode, phoneLogin, demoAccounts: [{ role, email, phone, password }] (demo guardians only) }
+// { demoMode, phoneLogin, demoAccounts: [{ role, email }] (demo mode only; never a password) }
 export const getPublicConfig = () => api.get('/config')
 
 // Contact / Feedback form (no login needed)

@@ -5,9 +5,22 @@
 // website and the database use the same demo data. Logins come from demoAccounts.js
 // (server only), so no password is ever part of the website code.
 import bcrypt from 'bcryptjs'
-import { User, Contact, WalkRequest, WalkSession, LiveTrack, Alert, Report, Feedback, OtpCode } from '../models/index.js'
+import {
+  User,
+  Contact,
+  WalkRequest,
+  WalkSession,
+  LiveTrack,
+  Alert,
+  Report,
+  Feedback,
+  OtpCode,
+  EmailToken,
+  Message,
+} from '../models/index.js'
 import { buildMockData } from '../../../src/data/mockData.js'
-import { DEMO_LOGINS, DEMO_ADMIN_UID } from './demoAccounts.js'
+import { DEMO_LOGINS, DEMO_ADMIN_UID, demoPasswordFor } from './demoAccounts.js'
+import { resetArrivalCheckTimer } from '../utils/arrivalCheck.js'
 
 // The mock data uses "uid" / "id"; MongoDB stores the ID in "_id"
 const withId = (key) => (item) => {
@@ -15,7 +28,7 @@ const withId = (key) => (item) => {
   return { _id: value, ...rest }
 }
 
-// Returns { collections: [{ collection, count }], adminHasPassword }
+// Returns { collections: [{ collection, count }], adminHasPassword, demoLoginsSkipped }
 export async function seedDatabase() {
   const data = buildMockData()
 
@@ -28,10 +41,14 @@ export async function seedDatabase() {
     ? { passwordHash: existingAdmin.passwordHash, passwordChangedAt: existingAdmin.passwordChangedAt }
     : {}
 
-  // Demo walker + guardian logins: hash each password with bcrypt (10 "salt rounds")
+  // Demo walker + guardian logins: the passwords come from server/.env (never from the code),
+  // hashed with bcrypt (10 "salt rounds"). No password set → that demo login is skipped.
   const logins = { [DEMO_ADMIN_UID]: adminLogin }
+  let demoLoginsSkipped = 0
   for (const account of DEMO_LOGINS) {
-    logins[account.uid] = { passwordHash: await bcrypt.hash(account.password, 10) }
+    const password = demoPasswordFor(account.role)
+    if (password) logins[account.uid] = { passwordHash: await bcrypt.hash(password, 10) }
+    else demoLoginsSkipped++
   }
   const users = data.users.map(withId('uid')).map((u) => ({ ...u, ...(logins[u._id] || {}) }))
 
@@ -45,6 +62,8 @@ export async function seedDatabase() {
     [Report, data.reports.map(withId('id'))],
     [Feedback, []],
     [OtpCode, []],
+    [EmailToken, []],
+    [Message, []],
   ]
 
   const collections = []
@@ -55,7 +74,8 @@ export async function seedDatabase() {
     await Model.syncIndexes() // create the indexes defined in the schema
     collections.push({ collection: Model.collection.collectionName, count: docs.length })
   }
-  return { collections, adminHasPassword: Boolean(keepAdmin) }
+  resetArrivalCheckTimer()
+  return { collections, adminHasPassword: Boolean(keepAdmin), demoLoginsSkipped }
 }
 
 // Empties the database for a fresh start: every walk, alert, report, contact and
@@ -72,6 +92,8 @@ export async function clearDatabase() {
     [Report, {}],
     [Feedback, {}],
     [OtpCode, {}],
+    [EmailToken, {}],
+    [Message, {}],
   ]
   const deleted = []
   for (const [Model, filter] of plan) {

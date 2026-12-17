@@ -1,10 +1,11 @@
-// mockData.js — builds the demo database the first time the site runs.
+// mockData.js — builds the demo data that "npm run seed" and "Reset demo data" put
+// into MongoDB (server/src/seed/seedDatabase.js).
 //
 // Why a .js file and not .json? Times like "departed 10 minutes ago" must be
-// worked out from the current time, and JSON can't run code. The result is
-// plain JSON-style objects, saved into localStorage by dataService.js.
+// worked out from the current time, and JSON can't run code.
 //
-// FIELD NAMES MATCH THE MOBILE APP'S FIREBASE DATABASE EXACTLY — don't rename them.
+// Field names follow the mobile app's data model (users, walk_requests, walk_sessions…),
+// but this is the WEBSITE's own database: the mobile app uses Firebase, not this MongoDB.
 // Collections: users, contacts, walk_requests, walk_sessions, live_tracks, alerts, reports
 //
 // Same-gender rule: every walk pairs women with women and men with men.
@@ -146,6 +147,7 @@ export function buildMockData() {
       const done = status === 'completed'
       members[uid] = {
         name: userById[uid].name,
+        requestId: `wr_${id}_${uid}`,
         start,
         destination,
         location: done ? { lat: destination.lat, lng: destination.lng } : between(start, destination, progress),
@@ -252,7 +254,6 @@ export function buildMockData() {
         id: trackId,
         ownerUid: owner,
         ownerName: userById[owner].name,
-        ownerPhone: userById[owner].phone,
         partnerName: userById[partner].name,
         sessionId: id,
         status,

@@ -13,6 +13,7 @@ import { LiveTrack, Contact } from '../models/index.js'
 import { markOverdueWalks } from '../utils/arrivalCheck.js'
 import { seedDatabase, clearDatabase } from '../seed/seedDatabase.js'
 import { isDemoMode } from '../utils/demo.js'
+import { trackForGuardian } from '../controllers/guardian.controller.js'
 import { HttpError } from '../utils/httpError.js'
 import { distanceKm, moveTowards } from '../../../src/utils/geo.js'
 
@@ -47,7 +48,7 @@ router.post('/tracks/:id/step', async (req, res) => {
     const isMyWalker = await Contact.exists({ ownerUid: track.ownerUid, linkedUid: req.user._id })
     if (!isMyWalker) throw new HttpError(404, 'Walk not found.')
   }
-  if (track.status !== 'walking') return res.json({ track }) // only walking people move
+  if (track.status !== 'walking') return res.json({ track: await trackForGuardian(track) }) // only walking people move
 
   const here = { lat: track.location.lat, lng: track.location.lng }
   const goal = { lat: track.destination.lat, lng: track.destination.lng }
@@ -62,7 +63,7 @@ router.post('/tracks/:id/step', async (req, res) => {
   await track.save()
 
   await markOverdueWalks() // same arrival check as real walks
-  res.json({ track: await LiveTrack.findById(track._id) })
+  res.json({ track: await trackForGuardian(await LiveTrack.findById(track._id)) })
 })
 
 export default router

@@ -1,0 +1,376 @@
+/* =========================================================
+   pages.css — styles for the public pages (Step 3).
+   Uses only the colour variables from theme.css.
+   ========================================================= */
+
+/* ---------- Shared bits ---------- */
+.icon-badge {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background-color: var(--no-olive);
+  color: var(--no-cream);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.section-tint {
+  background-color: var(--no-beige);
+  border-top: 1px solid var(--no-khaki);
+  border-bottom: 1px solid var(--no-khaki);
+}
+/* cards on a beige section get a lighter background so they stand out */
+.section-tint .owl-card {
+  background-color: var(--no-cream);
+}
+
+.feature-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.feature-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px rgba(81, 74, 54, 0.18);
+}
+
+/* ---------- Home: hero ---------- */
+.hero {
+  background: linear-gradient(160deg, var(--no-olive) 0%, #3A3426 100%);
+  color: var(--no-cream);
+}
+.hero-title {
+  color: var(--no-white);
+  font-size: clamp(2.2rem, 5vw, 3.4rem); /* grows with screen width */
+  line-height: 1.1;
+}
+.hero-kicker {
+  color: var(--no-khaki-text);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+.hero-lead {
+  color: var(--no-cream);
+}
+.hero-image {
+  border-radius: 28px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- Home: steps ---------- */
+.step-card {
+  position: relative;
+  padding-top: 2.2rem;
+}
+.step-number {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--no-khaki);
+  color: var(--no-text);
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--no-cream);
+}
+.steps-row {
+  margin-top: 0.5rem;
+}
+
+/* ---------- Home: stats ---------- */
+.stats-strip {
+  background-color: var(--no-olive);
+  color: var(--no-cream);
+}
+.stat-value {
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  font-weight: 800;
+  color: var(--no-white);
+  margin: 0;
+}
+.stat-label {
+  font-weight: 500;
+  color: var(--no-khaki-text);
+}
+
+/* ---------- Home: testimonials ---------- */
+.testimonial-carousel {
+  max-width: 760px;
+  padding: 0 0 2rem;
+}
+.testimonial-carousel .blockquote {
+  font-size: 1.2rem;
+  color: var(--no-text);
+}
+.testimonial-carousel .carousel-indicators [data-bs-target] {
+  background-color: var(--no-olive);
+}
+.testimonial-carousel .carousel-control-prev,
+.testimonial-carousel .carousel-control-next {
+  width: 8%;
+}
+
+/* ---------- Home: call to action ---------- */
+.cta-box {
+  background-color: var(--no-olive);
+  color: var(--no-cream);
+  border-radius: var(--no-radius);
+  padding: 3rem 1.5rem;
+}
+
+/* ---------- How It Works: timeline ---------- */
+.timeline {
+  position: relative;
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+}
+/* the vertical line */
+.timeline::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 25px;
+  width: 3px;
+  background: var(--no-khaki);
+  border-radius: 2px;
+}
+.timeline-item {
+  position: relative;
+  padding-left: 76px;
+  margin-bottom: 1.75rem;
+}
+.timeline-item:last-child {
+  margin-bottom: 0;
+}
+.timeline-item .icon-badge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 4px solid var(--no-cream);
+  box-sizing: content-box;
+  width: 44px;
+  height: 44px;
+}
+.timeline-step {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--no-muted);
+}
+
+.rule-table th {
+  color: var(--no-olive);
+}
+.rule-table td,
+.rule-table th {
+  background-color: transparent;
+}
+
+/* ---------- Safety: helpline cards ---------- */
+.helpline-card {
+  text-align: center;
+  border-top: 6px solid var(--no-danger);
+}
+.helpline-number {
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: var(--no-danger);
+  line-height: 1;
+}
+.tip-list li {
+  display: flex;
+  gap: 0.6rem;
+  margin-bottom: 0.6rem;
+}
+.tip-list svg {
+  flex-shrink: 0;
+  color: var(--no-safe);
+  margin-top: 2px;
+}
+
+/* ---------- About: team ---------- */
+.team-avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--no-olive);
+  color: var(--no-cream);
+  font-size: 1.8rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 1rem;
+}
+
+/* ---------- Contact: star rating ---------- */
+.rating-group {
+  display: flex;
+  gap: 0.25rem;
+}
+/* the radio buttons are visually hidden; the labels are the stars */
+.rating-group input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.rating-group label {
+  cursor: pointer;
+  color: var(--no-khaki);
+  padding: 2px;
+  border-radius: 8px;
+}
+.rating-group label.filled {
+  color: #C98A1B; /* warm gold, readable on beige */
+}
+.rating-group label.filled svg {
+  fill: currentColor;
+}
+.rating-group input:focus-visible + label {
+  outline: 3px solid var(--no-olive);
+  outline-offset: 2px;
+}
+
+/* ---------- Login & Register (Step 4) ---------- */
+.auth-shell {
+  max-width: 1040px;
+  background-color: var(--no-beige);
+  border: 1px solid var(--no-khaki);
+  border-radius: var(--no-radius);
+  box-shadow: var(--no-shadow);
+  overflow: hidden;
+}
+.auth-art {
+  background: linear-gradient(160deg, var(--no-olive) 0%, #3A3426 100%);
+  color: var(--no-cream);
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.auth-art-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--no-white);
+  margin-bottom: 0.5rem;
+}
+.auth-art-text {
+  color: var(--no-cream);
+  max-width: 340px;
+}
+.auth-art-image {
+  border-radius: 20px;
+  margin-top: 1rem;
+}
+.auth-form {
+  padding: 2rem 1.25rem;
+}
+@media (min-width: 576px) {
+  .auth-form {
+    padding: 2.5rem;
+  }
+}
+
+/* Guardian / Admin choice cards (the real radio input is hidden by .btn-check) */
+.role-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--no-khaki);
+  border-radius: 14px;
+  background-color: var(--no-cream);
+  color: var(--no-text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.role-option small {
+  color: var(--no-muted);
+}
+.role-option:hover {
+  border-color: var(--no-olive);
+}
+.btn-check:checked + .role-option {
+  border-color: var(--no-olive);
+  background-color: var(--no-olive);
+  color: var(--no-white);
+}
+.btn-check:checked + .role-option small {
+  color: var(--no-khaki-text);
+}
+.btn-check:focus-visible + .role-option {
+  outline: 3px solid var(--no-khaki);
+  outline-offset: 2px;
+}
+
+/* Tabs in olive */
+.owl-tabs {
+  border-bottom-color: var(--no-khaki);
+}
+.owl-tabs .nav-link {
+  color: var(--no-muted);
+  font-weight: 600;
+  border-radius: 12px 12px 0 0;
+}
+.owl-tabs .nav-link.active {
+  color: var(--no-olive);
+  background-color: var(--no-cream);
+  border-color: var(--no-khaki) var(--no-khaki) var(--no-cream);
+}
+
+.otp-input {
+  letter-spacing: 0.6em;
+  text-align: center;
+  font-weight: 700;
+}
+
+.gender-box {
+  background-color: var(--no-cream);
+  border: 1px dashed var(--no-khaki);
+  border-radius: 14px;
+  padding: 1rem;
+}
+
+.demo-box {
+  background-color: var(--no-cream);
+  border: 1px dashed var(--no-khaki);
+  border-radius: 14px;
+  padding: 0.75rem 1rem;
+}
+.demo-box summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--no-olive);
+}
+
+/* Logged-in user menu in the navbar */
+.owl-navbar .dropdown-toggle {
+  color: var(--no-cream);
+}
+.owl-navbar .dropdown-menu {
+  border-radius: 14px;
+  border-color: var(--no-khaki);
+  background-color: var(--no-cream);
+}
+.user-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background-color: var(--no-cream);
+  color: var(--no-olive);
+  font-weight: 700;
+  font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

@@ -10,7 +10,7 @@ import AuthLayout from '../../components/AuthLayout'
 import RolePicker from '../../components/RolePicker'
 import PasswordInput from '../../components/PasswordInput'
 import { useAuth } from '../../hooks/useAuth'
-import { dashboardPath, ROLE_NAMES, peekFlashMessage, clearFlashMessage } from '../../services/authService'
+import { dashboardPath, peekFlashMessage, clearFlashMessage } from '../../services/authService'
 import { getPublicConfig } from '../../services/dataService'
 import { validateUniEmail, validatePhone, formatPhone } from '../../utils/validation'
 
@@ -46,9 +46,8 @@ function Login() {
 
   // Which optional features the server has on (GET /api/config):
   //   phoneLogin   → show the Phone tab (only while there's a way to get the code)
-  //   demoAccounts → demo walker + guardian EMAILS for presentations (never a password)
-  // Until it answers, show neither — the safe default.
-  const [config, setConfig] = useState({ phoneLogin: false, demoAccounts: [] })
+  // Until it answers, hide it — the safe default.
+  const [config, setConfig] = useState({ phoneLogin: false })
   useEffect(() => {
     getPublicConfig()
       .then(setConfig)
@@ -131,16 +130,6 @@ function Login() {
     setOtp('')
     setDemoCode('')
     setServerError('')
-  }
-
-  // Fill in a demo account's email (for presenting); the presenter types the password
-  function fillDemo(account) {
-    setRole(account.role)
-    setServerError('')
-    setTab('email')
-    setEmail(account.email)
-    setPassword('')
-    setTimeout(() => document.getElementById('login-password')?.focus(), 0)
   }
 
   const spinner = <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />
@@ -292,25 +281,6 @@ function Login() {
         New to Night Owl? <Link to="/register">Create an account</Link>
       </p>
 
-      {/* ---------- Demo accounts — sent by the server only in demo mode, never the admin ---------- */}
-      {config.demoAccounts.length > 0 && (
-      <details className="demo-box">
-        <summary>Demo accounts</summary>
-        <p className="small text-muted-owl mt-2 mb-1">Passwords are set privately on the server (server/.env).</p>
-        <ul className="list-unstyled mb-0">
-          {config.demoAccounts.map((a) => (
-            <li key={a.email} className="d-flex justify-content-between align-items-center gap-2 py-1">
-              <span className="small">
-                <strong>{ROLE_NAMES[a.role]}</strong> · {a.email}
-              </span>
-              <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => fillDemo(a)}>
-                Use
-              </button>
-            </li>
-          ))}
-        </ul>
-      </details>
-      )}
     </AuthLayout>
   )
 }

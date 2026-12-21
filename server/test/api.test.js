@@ -155,9 +155,9 @@ test('register → unverified, cannot post a walk; link verifies once; guardian 
     assert.equal(reg.data.emailSent, true)
     assert.equal(cap.links.length, 1)
 
-    // Not linked yet → overview shows nobody
+    // An unverified guardian can't open the dashboard
     let overview = await call('GET', '/guardian/overview', { token: reg.data.token })
-    assert.equal(overview.data.people.length, 0)
+    assert.equal(overview.status, 403)
 
     // An unverified WALKER can't post a walk
     const regW = await call('POST', '/auth/register', {

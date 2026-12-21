@@ -98,6 +98,3 @@ export const submitFeedback = async ({ name, email, subject, message, rating }) 
 export const resetDemoData = () => api.post('/demo/reset')
 export const clearAllData = () => api.post('/demo/clear') // deletes everything except admins
 
-// Move a walking walker ~60 m towards their destination (the server applies the
-// same arrived / overdue rules the phone app will). Returns the updated track.
-export const stepDemoTrack = async (trackId) => (await api.post(`/demo/tracks/${trackId}/step`)).track

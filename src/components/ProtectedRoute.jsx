@@ -7,6 +7,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { dashboardPath } from '../services/authService'
 import Loading from './Loading'
+import EmptyState from './EmptyState'
 
 function ProtectedRoute({ roles }) {
   const { user, loading } = useAuth()
@@ -20,6 +21,15 @@ function ProtectedRoute({ roles }) {
 
   if (roles && !roles.includes(user.role)) {
     return <Navigate to={dashboardPath(user.role)} replace />
+  }
+
+  // Walkers and guardians must verify their email first (the yellow bar has "Resend link")
+  if (roles && user.role !== 'admin' && !user.verified) {
+    return (
+      <EmptyState icon="shield" title="Verify your email to continue">
+        <p>Open the link we sent to {user.email}, then refresh this page.</p>
+      </EmptyState>
+    )
   }
 
   return <Outlet />

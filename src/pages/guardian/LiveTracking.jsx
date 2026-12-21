@@ -1,14 +1,12 @@
 // LiveTracking.jsx — live map of one walker.
 //
 // Shows: start point, destination, the planned route (dashed) and the path walked so far (solid).
-// SIMULATION: there is no real phone sending GPS yet, so while the status is "walking",
-// a setInterval asks the server every 3 seconds to move the walker ~60 m (demo mode).
-// The SERVER applies the real rules — within 50 m → "arrived"; past the expected
-// time → "overdue" + an alert — exactly what it will do when the phone app sends GPS.
+// The walker's browser sends its GPS position; this page fetches it every few seconds.
+
 import { useState, useEffect } from 'react'
 import { Link, useParams, useOutletContext } from 'react-router-dom'
 import { Modal, Form, Alert } from 'react-bootstrap'
-import { getGuardianTrack, markTrackSafe, stepDemoTrack } from '../../services/dataService'
+import { getGuardianTrack, markTrackSafe } from '../../services/dataService'
 import MapView from '../../components/MapView'
 import StatusBadge from '../../components/StatusBadge'
 import AlertBanner from '../../components/AlertBanner'
@@ -18,7 +16,7 @@ import Icon from '../../components/Icon'
 import { distanceKm, formatDistance, toLatLng } from '../../utils/geo'
 import { formatTime, arrivalText, timeAgo, initials } from '../../utils/format'
 
-const TICK_MS = 3000 // how often the simulated phone "sends" a location
+const REFRESH_MS = 5000 // how often we check for a new location
 
 function LiveTracking() {
   const { trackId } = useParams()
@@ -29,7 +27,6 @@ function LiveTracking() {
   const [trail, setTrail] = useState([]) // [[lat, lng], ...] path walked so far
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('') // e.g. server unreachable
-  const [simulate, setSimulate] = useState(true)
   const [follow, setFollow] = useState(true)
   const [confirmSafe, setConfirmSafe] = useState(false)
 
@@ -59,25 +56,29 @@ function LiveTracking() {
     }
   }, [trackId])
 
-  // ---------- Simulated movement (only while walking) ----------
-  const isWalking = track?.status === 'walking'
+  // ---------- Live updates: ask the server for the walker's latest position ----------
+  const isActive = ['walking', 'sos', 'overdue'].includes(track?.status)
   useEffect(() => {
-    if (!isWalking || !simulate) return
+    if (!isActive) return
 
     const timer = setInterval(async () => {
       try {
-        const updated = await stepDemoTrack(trackId) // the server moves, saves and checks arrival
+        const { track: updated } = await getGuardianTrack(trackId)
         setTrack(updated)
-        setTrail((prev) => [...prev, toLatLng(updated.location)])
-        if (updated.status !== 'walking') reload() // arrived / overdue → refresh badges & overview
+        setTrail((prev) => {
+          const point = toLatLng(updated.location)
+          const moved = String(point) !== String(prev.at(-1))
+          return moved ? [...prev, point] : prev
+        })
+        setError('')
+        if (updated.status !== track.status) reload() // refresh badges and overview
       } catch (err) {
-        setSimulate(false) // e.g. demo mode off on this server — stop trying
-        setError(err.message)
+        setError(err.message) // keep trying: the connection may come back
       }
-    }, TICK_MS)
+    }, REFRESH_MS)
 
-    return () => clearInterval(timer) // stop when leaving the page or pausing
-  }, [isWalking, simulate, trackId, reload])
+    return () => clearInterval(timer) // stop when leaving the page
+  }, [isActive, trackId, track?.status, reload])
 
   // ---------- "Mark as safe" (after the guardian has reached them) ----------
   async function markSafe() {
@@ -200,17 +201,9 @@ function LiveTracking() {
               </a>
             )}
 
-            {/* Demo controls */}
+            {/* Map options */}
             <div className="demo-box small">
-              <p className="fw-semibold mb-2">Demo controls</p>
-              <Form.Check
-                type="switch"
-                id="sim-switch"
-                label="Simulate movement"
-                checked={simulate}
-                disabled={!isWalking}
-                onChange={(e) => setSimulate(e.target.checked)}
-              />
+              <p className="fw-semibold mb-2">Map options</p>
               <Form.Check
                 type="switch"
                 id="follow-switch"
@@ -218,7 +211,6 @@ function LiveTracking() {
                 checked={follow}
                 onChange={(e) => setFollow(e.target.checked)}
               />
-              {!isWalking && <p className="text-muted-owl mt-2 mb-0">Movement only runs while the status is “Walking”.</p>}
             </div>
           </div>
         </div>

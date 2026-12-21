@@ -11,7 +11,7 @@
     "seed": "node --env-file-if-exists=.env src/seed/seed.js",
     "set-admin-password": "node --env-file-if-exists=.env src/seed/setAdminPassword.js",
     "migrate": "node --env-file-if-exists=.env src/seed/migrate.js",
-    "test": "node --env-file-if-exists=.env --test --test-concurrency=1 test/"
+    "test": "node --env-file-if-exists=.env --test --test-concurrency=1 test/api.test.js"
   },
   "engines": {
     "node": ">=22"

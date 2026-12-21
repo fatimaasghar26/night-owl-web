@@ -43,6 +43,10 @@ export function requireRole(...roles) {
     if (!roles.includes(req.user.role)) {
       throw new HttpError(403, 'You do not have permission to do this.')
     }
+    // Walkers and guardians must open the emailed link before using the app
+    if (req.user.role !== 'admin' && !req.user.verified) {
+      throw new HttpError(403, 'Please verify your email first.')
+    }
     next()
   }
 }

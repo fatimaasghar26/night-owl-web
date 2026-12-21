@@ -146,6 +146,8 @@ export async function login(req, res) {
   if (!user || !user.passwordHash || !passwordOk) throw new HttpError(401, 'Incorrect email or password.')
 
   checkCanLogIn(user, role)
+  // Not verified yet? Email a fresh link, so logging in is enough to receive it
+  if (!user.verified) await sendVerificationEmail(user)
   res.json(authResponse(user))
 }
 

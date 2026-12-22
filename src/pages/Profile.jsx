@@ -362,7 +362,7 @@ function Profile() {
                 <dt>CNIC</dt>
                 <dd>•••••-••••{user.cnicLast4.slice(0, 3)}-{user.cnicLast4.slice(3)}</dd>
                 <dt>Verified via</dt>
-                <dd>{user.verifiedVia === 'phone' ? 'Phone OTP' : 'University email'}</dd>
+                <dd>{user.verifiedVia === 'phone' ? 'Phone OTP' : user.email.endsWith('.edu.pk') ? 'University email' : 'Email'}</dd>
                 <dt>Member since</dt>
                 <dd>{formatDate(user.createdAt)}</dd>
               </dl>

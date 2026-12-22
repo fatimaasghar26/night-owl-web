@@ -1,5 +1,5 @@
 // Login.jsx — two ways to log in:
-//   1. University Email tab: email (.edu.pk) + password
+//   1. Email tab: email + password (walkers use their .edu.pk email; guardians any email)
 //   2. Phone tab: 03XX-XXXXXXX → "Send code" → enter the 6-digit OTP
 // Plus a role choice (Walker / Guardian / Admin). After login we go back to the page the
 // user originally wanted, or to their dashboard.
@@ -10,7 +10,7 @@ import AuthLayout from '../../components/AuthLayout'
 import RolePicker from '../../components/RolePicker'
 import PasswordInput from '../../components/PasswordInput'
 import { useAuth } from '../../hooks/useAuth'
-import { dashboardPath, ROLE_NAMES, peekFlashMessage, clearFlashMessage } from '../../services/authService'
+import { dashboardPath, peekFlashMessage, clearFlashMessage } from '../../services/authService'
 import { getPublicConfig } from '../../services/dataService'
 import { validateUniEmail, validatePhone, formatPhone } from '../../utils/validation'
 
@@ -46,9 +46,8 @@ function Login() {
 
   // Which optional features the server has on (GET /api/config):
   //   phoneLogin   → show the Phone tab (only while there's a way to get the code)
-  //   demoAccounts → demo walker + guardian logins for presentations (never the admin's)
-  // Until it answers, show neither — the safe default.
-  const [config, setConfig] = useState({ phoneLogin: false, demoAccounts: [] })
+  // Until it answers, hide it — the safe default.
+  const [config, setConfig] = useState({ phoneLogin: false })
   useEffect(() => {
     getPublicConfig()
       .then(setConfig)
@@ -133,19 +132,6 @@ function Login() {
     setServerError('')
   }
 
-  // Fill the form with a demo account (for testing / presenting)
-  function fillDemo(account) {
-    setRole(account.role)
-    setServerError('')
-    if (tab === 'email') {
-      setEmail(account.email)
-      setPassword(account.password)
-    } else {
-      changeNumber()
-      setPhone(account.phone)
-    }
-  }
-
   const spinner = <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />
 
   return (
@@ -173,16 +159,16 @@ function Login() {
         className="owl-tabs mb-4"
         fill
       >
-        {/* ---------- University Email ---------- */}
-        <Tab eventKey="email" title="University Email">
+        {/* ---------- Email ---------- */}
+        <Tab eventKey="email" title="Email">
           <form onSubmit={handleEmailLogin} noValidate>
             <div className="mb-3">
-              <label htmlFor="login-email" className="form-label">University email</label>
+              <label htmlFor="login-email" className="form-label">Email</label>
               <input
                 id="login-email"
                 type="email"
                 autoComplete="username"
-                placeholder="name@cuiwah.edu.pk"
+                placeholder="name@example.com"
                 className={`form-control ${emailErrors.email ? 'is-invalid' : ''}`}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -295,25 +281,6 @@ function Login() {
         New to Night Owl? <Link to="/register">Create an account</Link>
       </p>
 
-      {/* ---------- Demo accounts — sent by the server only in demo mode, never the admin ---------- */}
-      {config.demoAccounts.length > 0 && (
-      <details className="demo-box">
-        <summary>Demo accounts</summary>
-        <ul className="list-unstyled mb-0 mt-2">
-          {config.demoAccounts.map((a) => (
-            <li key={a.email} className="d-flex justify-content-between align-items-center gap-2 py-1">
-              <span className="small">
-                <strong>{ROLE_NAMES[a.role]}</strong> · {tab === 'email' ? a.email : a.phone}
-                {tab === 'email' && <> · {a.password}</>}
-              </span>
-              <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => fillDemo(a)}>
-                Use
-              </button>
-            </li>
-          ))}
-        </ul>
-      </details>
-      )}
     </AuthLayout>
   )
 }

@@ -302,7 +302,7 @@ function UsersManagement() {
                 <dt>Role</dt><dd className="text-capitalize">{viewing.role}</dd>
                 <dt>Gender</dt><dd className="text-capitalize">{viewing.gender}</dd>
                 <dt>CNIC</dt><dd>•••••-••••{viewing.cnicLast4.slice(0, 3)}-{viewing.cnicLast4.slice(3)} <small className="text-muted-owl">(last 4 only)</small></dd>
-                <dt>Verified via</dt><dd>{viewing.verified ? (viewing.verifiedVia === 'email' ? 'University email' : 'Phone OTP') : 'Not verified'}</dd>
+                <dt>Verified via</dt><dd>{viewing.verified ? (viewing.verifiedVia === 'email' ? (viewing.email.endsWith('.edu.pk') ? 'University email' : 'Email') : 'Phone OTP') : 'Not verified'}</dd>
                 <dt>Walks</dt><dd>{viewing.walksCompleted} completed</dd>
                 <dt>Joined</dt><dd>{formatDate(viewing.createdAt)}</dd>
                 <dt>Trusted circle</dt>

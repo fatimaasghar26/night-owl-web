@@ -6,9 +6,9 @@ export const STEPS = [
   {
     icon: 'idCard',
     title: 'Verify',
-    short: 'Sign up with your university email or phone OTP and your CNIC.',
+    short: 'Sign up with your email (walkers: university email) or phone OTP and your CNIC.',
     detail:
-      'Every user verifies with a university email (.edu.pk) or a phone OTP, and enters their CNIC. ' +
+      'Walkers verify with a university email (.edu.pk) or a phone OTP, guardians with any email, and everyone enters their CNIC. ' +
       'The last CNIC digit tells us gender (odd = male, even = female). We only keep the last 4 digits.',
   },
   {
@@ -44,7 +44,7 @@ export const FEATURES = [
   { icon: 'alert', title: 'SOS alerts', text: 'One tap alerts your trusted circle with your exact location.' },
   { icon: 'clock', title: 'Arrival check', text: "If you don't confirm arrival in time, your contacts are alerted." },
   { icon: 'heart', title: 'Trusted circle', text: 'Family and friends follow your walk from the Night Owl website.' },
-  { icon: 'shield', title: 'Verified users', text: 'University email or phone OTP plus CNIC — no anonymous accounts.' },
+  { icon: 'shield', title: 'Verified users', text: 'Verified email or phone OTP plus CNIC — no anonymous accounts.' },
 ]
 
 // Testimonials carousel (sample quotes for the prototype)

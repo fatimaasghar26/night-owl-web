@@ -25,6 +25,12 @@ export function validateUniEmail(value) {
   return ''
 }
 
+// Registration email: walkers ('user') need a university email; guardians (and admins,
+// who are created by an admin) can use any normal email.
+export function validateAccountEmail(value, role) {
+  return role === 'user' ? validateUniEmail(value) : validateEmail(value)
+}
+
 export function validateRequired(value, fieldName, minLength = 1) {
   const text = String(value).trim()
   if (!text) return `Please enter ${fieldName}.`

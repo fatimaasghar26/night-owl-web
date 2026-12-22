@@ -13,11 +13,17 @@ const alertSchema = new mongoose.Schema(
     location: { type: pointSchema, required: true },
     createdAt: { type: Date, default: Date.now },
     seen: { type: Boolean, default: false },
+    emailed: { type: Number, default: 0 }, // SOS: how many contacts were emailed
   },
   { toJSON: jsonOptions() },
 )
 
 alertSchema.index({ uid: 1, createdAt: -1 }) // a guardian's alerts, newest first
 alertSchema.index({ seen: 1 }) // unseen counters
+// One "overdue" alert per walk at most, even if two requests run the arrival check together
+alertSchema.index(
+  { trackId: 1, type: 1 },
+  { unique: true, partialFilterExpression: { type: 'overdue', trackId: { $type: 'string' } } },
+)
 
 export default mongoose.model('Alert', alertSchema, 'alerts')

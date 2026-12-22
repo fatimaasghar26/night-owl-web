@@ -47,14 +47,6 @@ export const FEATURES = [
   { icon: 'shield', title: 'Verified users', text: 'University email or phone OTP plus CNIC — no anonymous accounts.' },
 ]
 
-// Mock numbers for the statistics strip
-export const STATS = [
-  { value: '2,450+', label: 'Safe walks completed' },
-  { value: '1,180', label: 'Active users' },
-  { value: '6', label: 'Cities' },
-  { value: '98%', label: 'Arrived on time' },
-]
-
 // Testimonials carousel (sample quotes for the prototype)
 export const TESTIMONIALS = [
   {

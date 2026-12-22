@@ -9,6 +9,7 @@ import adminRoutes from './routes/admin.routes.js'
 import feedbackRoutes from './routes/feedback.routes.js'
 import demoRoutes from './routes/demo.routes.js'
 import configRoutes from './routes/config.routes.js'
+import statsRoutes from './routes/stats.routes.js'
 import walkerRoutes from './routes/walker.routes.js'
 import chatRoutes from './routes/chat.routes.js'
 import { notFound, errorHandler } from './middleware/errorHandlers.js'
@@ -40,6 +41,7 @@ app.use((req, res, next) => {
 // ---------- Routes ----------
 app.use('/api/health', healthRoutes)
 app.use('/api/config', configRoutes) // public: which features are on (demo, phone login)
+app.use('/api/stats', statsRoutes) // public: real totals for the home page
 app.use('/api/auth', authRoutes) // login, register, my profile
 app.use('/api/walker', walkerRoutes) // walkers only
 app.use('/api/chat', chatRoutes) // walkers only: chat with my walking partner

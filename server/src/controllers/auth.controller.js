@@ -12,7 +12,7 @@ import { isOtpDemoMode } from '../utils/demo.js'
 import { sendVerificationEmail, hasLiveLink, linkGuardianContacts, hashToken } from '../utils/emailVerification.js'
 import {
   validateName,
-  validateUniEmail,
+  validateAccountEmail,
   validatePassword,
   validatePhone,
   validateCnic,
@@ -57,7 +57,7 @@ export async function register(req, res) {
   const { name = '', email = '', password = '', cnic = '', genderConfirmed, role = 'guardian' } = req.body
   validationError({
     name: validateName(name),
-    email: validateUniEmail(email),
+    email: validateAccountEmail(email, role), // walkers: .edu.pk only; guardians: any email
     password: validatePassword(password),
     cnic: validateCnic(cnic),
     genderConfirmed: genderConfirmed === true ? '' : 'Please confirm the detected gender.',
@@ -76,7 +76,8 @@ export async function register(req, res) {
   const user = await User.create({
     name,
     email: cleanEmail,
-    organization: cleanEmail.split('@')[1], // e.g. "cuiwah.edu.pk"
+    // e.g. "cuiwah.edu.pk" for a university email; empty for a guardian's personal email
+    organization: cleanEmail.endsWith('.edu.pk') ? cleanEmail.split('@')[1] : '',
     verified: false, // becomes true when they open the link we email them
     verifiedVia: 'email',
     gender: genderFromCnic(digits),

@@ -12,7 +12,8 @@ const QUICK_REPLIES = ['On my way', "I'm at the main gate", 'Running 5 min late'
 function Chat({ sessionId, myUid, partnerName }) {
   const [messages, setMessages] = useState([])
   const [text, setText] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState('') // loading messages (cleared by the next refresh)
+  const [sendError, setSendError] = useState('') // a message that didn't send: stays until the next try
   const [sending, setSending] = useState(false)
   const boxRef = useRef(null)
   const lastTime = useRef(null) // createdAt of the newest message we have
@@ -56,12 +57,12 @@ function Chat({ sessionId, myUid, partnerName }) {
     const clean = value.trim()
     if (!clean || sending) return
     setSending(true)
-    setError('')
+    setSendError('')
     try {
       addMessages([await sendMessage(sessionId, clean)])
       setText('')
     } catch (err) {
-      setError(err.message)
+      setSendError(err.message)
     }
     setSending(false)
   }
@@ -91,7 +92,7 @@ function Chat({ sessionId, myUid, partnerName }) {
           )}
         </div>
 
-        {error && <p className="small text-danger mb-2" role="alert">{error}</p>}
+        {(sendError || error) && <p className="small text-danger mb-2" role="alert">{sendError || error}</p>}
 
         <div className="quick-replies mb-2" aria-label="Quick replies">
           {QUICK_REPLIES.map((reply) => (

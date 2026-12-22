@@ -14,6 +14,7 @@
 import { User, Contact, WalkRequest, WalkSession, LiveTrack, Alert } from '../models/index.js'
 import { pairKeyOf } from '../models/WalkSession.js'
 import { HttpError, validationError } from '../utils/httpError.js'
+import { emailTrustedCircle } from '../utils/sosEmail.js'
 import { markOverdueWalks } from '../utils/arrivalCheck.js'
 import { compare, rankMatches, TIME_WINDOW_MIN } from '../utils/matcher.js'
 import { distanceKm } from '../../../src/utils/geo.js'
@@ -370,13 +371,21 @@ export async function updateLocation(req, res) {
   res.json({ track })
 }
 
-// POST /api/walker/walk/sos — alerts my trusted circle with my location
+// POST /api/walker/walk/sos   { lat?, lng? } — alerts my trusted circle with my location
 export async function pressSos(req, res) {
   const track = await myActiveTrack(req.user)
+  let locationTime = track.updatedAt // when the position was last saved
+  // A fresh GPS reading sent with the SOS replaces the old one. A bad or missing reading
+  // is ignored, never an error: the SOS itself must always go through.
+  const { lat, lng } = req.body || {}
+  if (typeof lat === 'number' && typeof lng === 'number' && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+    track.location = { lat, lng }
+    locationTime = new Date()
+  }
   track.status = 'sos'
   track.updatedAt = new Date()
   await track.save()
-  await Alert.create({
+  const alert = await Alert.create({
     type: 'sos',
     uid: req.user._id,
     name: req.user.name,
@@ -384,7 +393,16 @@ export async function pressSos(req, res) {
     trackId: track._id,
     location: track.location,
   })
-  res.json({ track })
+
+  // The alert is already saved, so an email problem must never make the SOS look failed
+  let emailNote
+  try {
+    emailNote = await emailTrustedCircle(req.user, alert, locationTime)
+  } catch (err) {
+    console.error('SOS email failed:', err.message)
+    emailNote = 'The emails could not be sent.'
+  }
+  res.json({ track, message: `SOS saved. ${emailNote} Call your contacts now.` })
 }
 
 // POST /api/walker/walk/arrived — "I've arrived safely"

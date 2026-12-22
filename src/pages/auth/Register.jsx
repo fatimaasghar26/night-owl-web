@@ -1,5 +1,5 @@
 // Register.jsx — create a Walker or Guardian account.
-// Fields: role, name, university email, password + confirm, CNIC.
+// Fields: role, name, email (walkers: university .edu.pk; guardians: any email), password + confirm, CNIC.
 // The CNIC formats itself (12345-1234567-1); the last digit shows the detected gender,
 // which the user must confirm. Only the last 4 CNIC digits are saved.
 import { useState } from 'react'
@@ -13,7 +13,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { dashboardPath } from '../../services/authService'
 import {
   validateName,
-  validateUniEmail,
+  validateAccountEmail,
   validatePassword,
   validateConfirm,
   validateCnic,
@@ -27,7 +27,7 @@ function validate(form) {
   const cnicError = validateCnic(form.cnic)
   return {
     name: validateName(form.name),
-    email: validateUniEmail(form.email),
+    email: validateAccountEmail(form.email, form.role),
     password: validatePassword(form.password),
     confirm: validateConfirm(form.password, form.confirm),
     cnic: cnicError,
@@ -139,7 +139,12 @@ function Register() {
           label="I want to join as"
           withAdmin={false}
           value={form.role}
-          onChange={(role) => setForm({ ...form, role })}
+          onChange={(role) => {
+            const updated = { ...form, role }
+            setForm(updated)
+            // the email rule depends on the role, so check the email again
+            if (touched.email) setErrors(validate(updated))
+          }}
         />
         <div className="row g-3">
           <div className="col-12">
@@ -149,8 +154,13 @@ function Register() {
           </div>
 
           <div className="col-12">
-            <label htmlFor="reg-email" className="form-label">University email</label>
-            <input type="email" autoComplete="email" placeholder="name@cuiwah.edu.pk" {...fieldProps('email')} />
+            <label htmlFor="reg-email" className="form-label">{form.role === 'user' ? 'University email' : 'Email'}</label>
+            <input type="email" autoComplete="email" placeholder={form.role === 'user' ? 'name@cuiwah.edu.pk' : 'name@example.com'} {...fieldProps('email')} />
+            <div className="form-text">
+              {form.role === 'user'
+                ? 'Walkers need a university email ending with .edu.pk.'
+                : 'Any email you can open. We send a verification link to it.'}
+            </div>
             <div id="reg-email-error" className="invalid-feedback">{errors.email}</div>
           </div>
 

@@ -31,7 +31,8 @@ export const getMessages = async (sessionId, after) =>
   (await api.get(`/chat/${sessionId}/messages${after ? `?after=${encodeURIComponent(after)}` : ''}`)).messages
 export const sendMessage = async (sessionId, text) => (await api.post(`/chat/${sessionId}/messages`, { text })).message
 export const shareLocation = (lat, lng) => api.post('/walker/walk/location', { lat, lng })
-export const pressSos = () => api.post('/walker/walk/sos')
+// lat/lng (optional) = a fresh GPS reading taken when SOS was pressed
+export const pressSos = (lat, lng) => api.post('/walker/walk/sos', typeof lat === 'number' ? { lat, lng } : {})
 export const markArrived = () => api.post('/walker/walk/arrived')
 export const cancelWalk = () => api.post('/walker/walk/cancel')
 
@@ -85,6 +86,9 @@ export const updateAlert = async (id, changes) => (await api.patch(`/admin/alert
 // Which optional features this server has on:
 // { demoMode, phoneLogin, demoAccounts: [{ role, email }] (demo mode only; never a password) }
 export const getPublicConfig = () => api.get('/config')
+
+// Real totals for the home page strip: { walksCompleted, members, organizations }
+export const getPublicStats = () => api.get('/stats')
 
 // Contact / Feedback form (no login needed)
 export const submitFeedback = async ({ name, email, subject, message, rating }) =>

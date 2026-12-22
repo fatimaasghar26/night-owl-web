@@ -13,6 +13,7 @@ const alertSchema = new mongoose.Schema(
     location: { type: pointSchema, required: true },
     createdAt: { type: Date, default: Date.now },
     seen: { type: Boolean, default: false },
+    emailed: { type: Number, default: 0 }, // SOS: how many contacts were emailed
   },
   { toJSON: jsonOptions() },
 )

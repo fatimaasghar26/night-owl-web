@@ -26,7 +26,8 @@ function LiveTracking() {
   const [start, setStart] = useState(null) // where the walk began (from walk_sessions)
   const [trail, setTrail] = useState([]) // [[lat, lng], ...] path walked so far
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('') // e.g. server unreachable
+  const [error, setError] = useState('') // e.g. server unreachable (cleared by the next refresh)
+  const [safeError, setSafeError] = useState('') // "Mark as safe" failed: stays until dismissed
   const [follow, setFollow] = useState(true)
   const [confirmSafe, setConfirmSafe] = useState(false)
 
@@ -82,11 +83,12 @@ function LiveTracking() {
 
   // ---------- "Mark as safe" (after the guardian has reached them) ----------
   async function markSafe() {
+    setSafeError('')
     try {
       setTrack(await markTrackSafe(track.id)) // the server also marks this walk's alerts as seen
       reload()
     } catch (err) {
-      setError(err.message)
+      setSafeError(err.message)
     }
     setConfirmSafe(false)
   }
@@ -129,6 +131,11 @@ function LiveTracking() {
       {error && (
         <Alert variant="warning" dismissible onClose={() => setError('')}>
           {error}
+        </Alert>
+      )}
+      {safeError && (
+        <Alert variant="danger" dismissible onClose={() => setSafeError('')}>
+          {safeError}
         </Alert>
       )}
 

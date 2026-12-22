@@ -390,3 +390,28 @@ test('demo seed loads with the new schemas; demo logins only with env passwords'
   assert.ok(login.passwordHash)
   assert.equal(await models.LiveTrack.countDocuments({ ownerPhone: { $exists: true } }), 0)
 })
+
+// ===================== public stats for the home page =====================
+test('GET /api/stats returns real counts only', async () => {
+  const { status, data } = await call('GET', '/stats')
+  assert.equal(status, 200)
+  assert.deepEqual(Object.keys(data).sort(), ['members', 'organizations', 'walksCompleted'])
+  assert.ok(Object.values(data).every((n) => Number.isInteger(n) && n >= 0))
+})
+
+// ===================== who needs a university email =====================
+test('walkers need a .edu.pk email; guardians can use any email', async () => {
+  const cnic = '35202-1234567-2'
+  const walker = await call('POST', '/auth/register', {
+    body: { name: 'Gmail Walker', email: 'walker.person@gmail.com', password: PASSWORD, cnic, genderConfirmed: true, role: 'user' },
+  })
+  assert.equal(walker.status, 400)
+  assert.ok(walker.data.fields?.email || walker.data.errors?.email || JSON.stringify(walker.data).includes('.edu.pk'))
+
+  const guardian = await call('POST', '/auth/register', {
+    body: { name: 'Gmail Guardian', email: 'guardian.person@gmail.com', password: PASSWORD, cnic, genderConfirmed: true, role: 'guardian' },
+  })
+  assert.equal(guardian.status, 201)
+  const saved = await models.User.findOne({ email: 'guardian.person@gmail.com' })
+  assert.equal(saved.organization, '')
+})

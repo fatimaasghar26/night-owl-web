@@ -1,13 +1,27 @@
 // Home.jsx — the landing page.
 // Sections: hero → how it works (4 steps) → features → stats → testimonials → call to action
+import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Carousel } from 'react-bootstrap'
 import Icon from '../../components/Icon'
 import FeatureCard from '../../components/FeatureCard'
 import { IMAGES } from '../../data/images'
-import { STEPS, FEATURES, STATS, TESTIMONIALS } from '../../data/siteContent'
+import { getPublicStats } from '../../services/dataService'
+import { STEPS, FEATURES, TESTIMONIALS } from '../../data/siteContent'
+
+const plural = (n, one, many) => (n === 1 ? one : many)
 
 function Home() {
+  const [totals, setTotals] = useState(null) // real counts from the server; null = not loaded (strip stays hidden)
+  useEffect(() => {
+    getPublicStats().then(setTotals).catch(() => {})
+  }, [])
+  const stats = totals && [
+    { value: totals.walksCompleted, label: plural(totals.walksCompleted, 'Walk completed', 'Walks completed') },
+    { value: totals.members, label: plural(totals.members, 'Verified member', 'Verified members') },
+    { value: totals.organizations, label: plural(totals.organizations, 'University or workplace', 'Universities and workplaces') },
+  ]
+
   return (
     <>
       {/* ---------- Hero ---------- */}
@@ -89,13 +103,14 @@ function Home() {
       </section>
 
       {/* ---------- Statistics strip ---------- */}
+      {stats && (
       <section className="stats-strip py-5" aria-labelledby="stats-title">
         <div className="container">
           <h2 id="stats-title" className="visually-hidden">Night Owl in numbers</h2>
           <dl className="row g-4 text-center mb-0">
-            {STATS.map((s) => (
+            {stats.map((s) => (
               // HTML needs <dt> (label) before <dd> (value); flex-column-reverse shows the number on top
-              <div key={s.label} className="col-6 col-md-3 d-flex flex-column-reverse">
+              <div key={s.label} className="col-12 col-sm-4 d-flex flex-column-reverse">
                 <dt className="stat-label">{s.label}</dt>
                 <dd className="stat-value mb-1">{s.value}</dd>
               </div>
@@ -103,6 +118,7 @@ function Home() {
           </dl>
         </div>
       </section>
+      )}
 
       {/* ---------- Testimonials carousel ---------- */}
       <section className="container py-5" aria-labelledby="testimonials-title">
@@ -127,6 +143,7 @@ function Home() {
             </Carousel.Item>
           ))}
         </Carousel>
+        <p className="text-center small text-muted-owl mt-2 mb-0">Sample quotes written for this project, not real reviews.</p>
       </section>
 
       {/* ---------- Call to action ---------- */}

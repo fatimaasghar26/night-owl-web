@@ -1,5 +1,5 @@
 // Login.jsx — two ways to log in:
-//   1. University Email tab: email (.edu.pk) + password
+//   1. Email tab: email + password (walkers use their .edu.pk email; guardians any email)
 //   2. Phone tab: 03XX-XXXXXXX → "Send code" → enter the 6-digit OTP
 // Plus a role choice (Walker / Guardian / Admin). After login we go back to the page the
 // user originally wanted, or to their dashboard.
@@ -159,16 +159,16 @@ function Login() {
         className="owl-tabs mb-4"
         fill
       >
-        {/* ---------- University Email ---------- */}
-        <Tab eventKey="email" title="University Email">
+        {/* ---------- Email ---------- */}
+        <Tab eventKey="email" title="Email">
           <form onSubmit={handleEmailLogin} noValidate>
             <div className="mb-3">
-              <label htmlFor="login-email" className="form-label">University email</label>
+              <label htmlFor="login-email" className="form-label">Email</label>
               <input
                 id="login-email"
                 type="email"
                 autoComplete="username"
-                placeholder="name@cuiwah.edu.pk"
+                placeholder="name@example.com"
                 className={`form-control ${emailErrors.email ? 'is-invalid' : ''}`}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

@@ -7,6 +7,8 @@
 //
 // LOCATION SHARING: while walking, the browser's GPS (navigator.geolocation.watchPosition)
 // sends my position to the server, so my guardians see me move on their map.
+// It is ON by default for each walk. If I switch it off, that choice is remembered for
+// this walk (also after a page reload). Pressing SOS always tries one fresh GPS reading.
 import { useState, useEffect, useCallback } from 'react'
 import { Alert } from 'react-bootstrap'
 import { getMyWalk, cancelWalk, pressSos, markArrived, shareLocation } from '../../services/dataService'
@@ -23,24 +25,59 @@ import PlanWalk from './PlanWalk'
 import TrustedCircle from './TrustedCircle'
 import Matches from './Matches'
 import Chat from './Chat'
+import SosCalls from './SosCalls'
 
 const REFRESH_MS = 5000
+const SHARE_OFF_KEY = 'nightowl.shareOffWalk' // the id of the walk where I switched sharing off
+
+// localStorage can be blocked (private mode), so every access is guarded
+const readShareOff = () => {
+  try {
+    return localStorage.getItem(SHARE_OFF_KEY)
+  } catch {
+    return null
+  }
+}
+
+// One GPS reading for the SOS. Never blocks the SOS for long: gives up after 5 seconds.
+function freshPosition() {
+  if (!navigator.geolocation) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    const giveUp = setTimeout(() => resolve(null), 5000)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        clearTimeout(giveUp)
+        resolve(pos.coords)
+      },
+      () => {
+        clearTimeout(giveUp)
+        resolve(null)
+      },
+      { enableHighAccuracy: true, timeout: 4000, maximumAge: 10000 },
+    )
+  })
+}
 
 function WalkerHome() {
   const { user } = useAuth()
   const [walk, setWalk] = useState(null) // what GET /api/walker/walk returned
+  // Two separate messages: the 5-second refresh only ever touches `loadError`, so a failed
+  // action (SOS, arrived, end walk) stays on screen until the walker dismisses it.
+  const [loadError, setLoadError] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [sharing, setSharing] = useState(false) // is my GPS being sent?
+  const [shareOffWalk, setShareOffWalk] = useState(readShareOff) // walk where I switched sharing off
+  const [gpsError, setGpsError] = useState('') // kept apart from `error`: the 5-second refresh clears that one
   const [confirm, setConfirm] = useState(null) // 'sos' | 'cancel' | null
   const [busy, setBusy] = useState(false)
+  const [sosFailed, setSosFailed] = useState(false)
 
   const load = useCallback(async () => {
     try {
       setWalk(await getMyWalk())
-      setError('')
+      setLoadError('')
     } catch (err) {
-      setError(err.message)
+      setLoadError(err.message)
     }
   }, [])
 
@@ -54,23 +91,47 @@ function WalkerHome() {
   }, [load])
 
   // Share my GPS location while I'm walking and sharing is switched on
-  const walking = Boolean(walk?.session)
+  const walkId = walk?.session?.id ?? null
+  const sharing = Boolean(walkId) && shareOffWalk !== walkId
+
+  function setSharing(on) {
+    setGpsError('')
+    const value = on ? null : walkId
+    setShareOffWalk(value)
+    try {
+      if (value) localStorage.setItem(SHARE_OFF_KEY, value)
+      else localStorage.removeItem(SHARE_OFF_KEY)
+    } catch {
+      // storage blocked: the choice still works until the page is reloaded
+    }
+  }
+
   useEffect(() => {
-    if (!walking || !sharing || !navigator.geolocation) return
+    if (!sharing || !navigator.geolocation) return
     const watchId = navigator.geolocation.watchPosition(
-      (pos) => shareLocation(pos.coords.latitude, pos.coords.longitude).catch(() => {}),
-      () => {
-        setSharing(false)
-        setError('Location access was blocked. Allow it in your browser to share your location.')
+      (pos) => {
+        setGpsError('')
+        shareLocation(pos.coords.latitude, pos.coords.longitude).catch(() => {})
+      },
+      (err) => {
+        // Only a refusal switches sharing off. A weak signal or a timeout is temporary:
+        // the watch keeps trying by itself.
+        if (err.code === err.PERMISSION_DENIED) {
+          setSharing(false)
+          setGpsError('Location access is blocked, so your guardians cannot see where you are. Allow it in your browser settings, then switch sharing on.')
+        }
       },
       { enableHighAccuracy: true },
     )
     return () => navigator.geolocation.clearWatch(watchId)
-  }, [walking, sharing])
+    // setSharing only uses walkId, which is already listed through `sharing`
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharing])
 
   // Runs one walk action (SOS, arrived, cancel), then reloads
   async function run(action, successText) {
     setBusy(true)
+    setError('')
     try {
       const result = await action()
       setNotice(result?.message || successText)
@@ -82,13 +143,26 @@ function WalkerHome() {
     setConfirm(null)
   }
 
-  if (!walk && !error) return <Loading message="Loading your walk…" />
+  async function sendSos() {
+    setSosFailed(false)
+    try {
+      const pos = await freshPosition()
+      return await pressSos(pos?.latitude, pos?.longitude)
+    } catch (err) {
+      setSosFailed(true)
+      throw err
+    }
+  }
+
+  if (!walk && !loadError) return <Loading message="Loading your walk…" />
 
   return (
     <>
       <PageHeader title={`Hi, ${user.name.split(' ')[0]}`} subtitle="Walk together, arrive safe." />
       <div className="container py-4">
-        {error && <Alert variant="danger" role="alert">{error}</Alert>}
+        {loadError && <Alert variant="danger" role="alert">{loadError}</Alert>}
+        {error && <Alert variant="danger" role="alert" dismissible onClose={() => setError('')}>{error}</Alert>}
+        {gpsError && <Alert variant="warning" role="alert">{gpsError}</Alert>}
         {notice && (
           <Alert variant="success" role="status" dismissible onClose={() => setNotice('')}>
             {notice}
@@ -99,7 +173,7 @@ function WalkerHome() {
           <div className="col-12 col-lg-7">
             {walk?.session ? (
               <>
-                <WalkingNow walk={walk} sharing={sharing} setSharing={setSharing} busy={busy}
+                <WalkingNow walk={walk} sosFailed={sosFailed} sharing={sharing} setSharing={setSharing} busy={busy}
                   onSos={() => setConfirm('sos')}
                   onArrived={() => run(markArrived, "Glad you're home safe! Your walk is complete.")}
                   onEnd={() => setConfirm('cancel')} />
@@ -123,10 +197,11 @@ function WalkerHome() {
         confirmText="Send SOS"
         variant="danger"
         busy={busy}
-        onConfirm={() => run(pressSos, 'SOS sent. Your trusted circle can see your location.')}
+        onConfirm={() => run(sendSos)}
         onCancel={() => setConfirm(null)}
       >
-        Everyone in your trusted circle will get an SOS alert with your location.
+        Contacts with an email address are emailed your current location (if your GPS is available). Linked guardians also see
+        the alert on their dashboard. No SMS is sent.
       </ConfirmModal>
       <ConfirmModal
         show={confirm === 'cancel'}
@@ -143,7 +218,7 @@ function WalkerHome() {
 }
 
 // ---------- 3. Walking together ----------
-function WalkingNow({ walk, sharing, setSharing, busy, onSos, onArrived, onEnd }) {
+function WalkingNow({ walk, sosFailed, sharing, setSharing, busy, onSos, onArrived, onEnd }) {
   const { myTrack, partner, start } = walk
   const markers = [
     { id: 'me', position: toLatLng(myTrack.location), type: myTrack.status === 'sos' ? 'sos' : 'walker', label: 'Me' },
@@ -173,7 +248,7 @@ function WalkingNow({ walk, sharing, setSharing, busy, onSos, onArrived, onEnd }
         <div className="form-check form-switch my-3">
           <input id="share-gps" type="checkbox" className="form-check-input" role="switch"
             checked={sharing} onChange={(e) => setSharing(e.target.checked)} />
-          <label htmlFor="share-gps" className="form-check-label">Share my live location (uses this device's GPS)</label>
+          <label htmlFor="share-gps" className="form-check-label">Share my live location with my guardians (uses this device's GPS)</label>
         </div>
 
         <div className="d-flex flex-wrap gap-2">
@@ -187,6 +262,8 @@ function WalkingNow({ walk, sharing, setSharing, busy, onSos, onArrived, onEnd }
             End walk
           </button>
         </div>
+
+        <SosCalls show={myTrack.status === 'sos' || sosFailed} failed={myTrack.status !== 'sos'} />
       </div>
     </section>
   )

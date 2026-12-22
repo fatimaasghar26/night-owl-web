@@ -68,7 +68,7 @@ function TrustedCircle() {
         <h2 id="tc-title" className="h5 d-flex align-items-center gap-2">
           <Icon name="heart" size={20} /> My trusted circle
         </h2>
-        <p className="small text-muted-owl">These people are alerted if you press SOS or don't arrive on time.</p>
+        <p className="small text-muted-owl">SOS emails those with an email address. Linked guardians also see SOS and late-arrival alerts.</p>
 
         {message && <Alert variant="danger">{message}</Alert>}
 

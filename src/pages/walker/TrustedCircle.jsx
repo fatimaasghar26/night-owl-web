@@ -100,7 +100,7 @@ function TrustedCircle() {
         ) : (
           <ul className="list-unstyled mb-3">
             {contacts.map((c) => (
-              <li key={c.id} className="d-flex justify-content-between align-items-center border-bottom py-2">
+              <li key={c.id} className="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom py-2">
                 <span>
                   <strong>{c.name}</strong> <span className="text-muted-owl">· {c.relation}</span>
                   <br />
@@ -111,7 +111,7 @@ function TrustedCircle() {
                   <br />
                   {c.email ? <small className="text-muted-owl">{c.email}</small> : <small className="text-danger">No email yet. Edit to add one.</small>}
                 </span>
-                <span className="d-flex gap-2 flex-shrink-0">
+                <span className="d-flex gap-2">
                   <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => startEdit(c)}>
                     Edit <span className="visually-hidden">{c.name}</span>
                   </button>
@@ -130,7 +130,7 @@ function TrustedCircle() {
             {field('name', 'Name', { autoComplete: 'off' })}
             {field('relation', 'Relation', { placeholder: 'e.g. Mother' })}
             {field('phone', 'Phone', { inputMode: 'tel', placeholder: '0300-1234567' })}
-            {field('email', 'Email', { type: 'email', placeholder: 'their email, to alert and link them' })}
+            {field('email', 'Email', { type: 'email', placeholder: 'name@example.com' })}
             <div className="col-12">
               <button type="submit" className="btn btn-outline-primary btn-sm" disabled={saving}>
                 {saving && <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />}

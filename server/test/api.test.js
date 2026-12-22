@@ -415,3 +415,28 @@ test('walkers need a .edu.pk email; guardians can use any email', async () => {
   const saved = await models.User.findOne({ email: 'guardian.person@gmail.com' })
   assert.equal(saved.organization, '')
 })
+
+// ===================== trusted circle: email required, contacts can be edited =====================
+test('contact needs an email; owner can edit it; others cannot', async () => {
+  const { token } = await makeUser({ role: 'user' })
+  const other = await makeUser({ role: 'user' })
+  const good = { name: 'Mum Person', phone: '0300-1112223', email: 'mum.person@gmail.com', relation: 'Mother' }
+
+  const noEmail = await call('POST', '/walker/contacts', { token, body: { ...good, email: '' } })
+  assert.equal(noEmail.status, 400)
+
+  const created = await call('POST', '/walker/contacts', { token, body: good })
+  assert.equal(created.status, 201)
+  const id = created.data.contact.id
+
+  const edited = await call('PATCH', `/walker/contacts/${id}`, { token, body: { ...good, name: 'Mama', email: 'MAMA@gmail.com' } })
+  assert.equal(edited.status, 200)
+  assert.equal(edited.data.contact.name, 'Mama')
+  assert.equal(edited.data.contact.email, 'mama@gmail.com')
+
+  const wipe = await call('PATCH', `/walker/contacts/${id}`, { token, body: { ...good, email: '' } })
+  assert.equal(wipe.status, 400)
+
+  const stranger = await call('PATCH', `/walker/contacts/${id}`, { token: other.token, body: good })
+  assert.equal(stranger.status, 404)
+})

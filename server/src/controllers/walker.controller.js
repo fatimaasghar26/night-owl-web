@@ -33,15 +33,22 @@ export async function listContacts(req, res) {
   res.json({ contacts: await Contact.find({ ownerUid: req.user._id }) })
 }
 
-// POST /api/walker/contacts   { name, phone, email, relation }
-export async function addContact(req, res) {
-  const { name = '', phone = '', email = '', relation = '' } = req.body
+// Checks the 4 fields of a contact. The email is required: it is how SOS emails reach them
+// and how their guardian account gets linked.
+function validateContactBody(body) {
+  const { name = '', phone = '', email = '', relation = '' } = body
   validationError({
     name: validateName(name),
     phone: validatePhone(phone),
-    email: email ? validateEmail(email) : '',
+    email: validateEmail(email),
     relation: relation.trim() ? '' : 'Please say who this is, e.g. Mother.',
   })
+}
+
+// POST /api/walker/contacts   { name, phone, email, relation }
+export async function addContact(req, res) {
+  const { name = '', phone = '', email = '', relation = '' } = req.body
+  validateContactBody(req.body)
   if ((await Contact.countDocuments({ ownerUid: req.user._id })) >= 10) {
     throw new HttpError(400, 'You can have at most 10 people in your trusted circle.')
   }
@@ -61,6 +68,27 @@ export async function addContact(req, res) {
     linkedUid: guardian?._id || null,
   })
   res.status(201).json({ contact })
+}
+
+// PATCH /api/walker/contacts/:id   { name, phone, email, relation } — edit one of MY contacts
+export async function updateContact(req, res) {
+  validateContactBody(req.body)
+  const contact = await Contact.findOne({ _id: req.params.id, ownerUid: req.user._id })
+  if (!contact) throw new HttpError(404, 'Contact not found.')
+
+  const { name, phone, email, relation } = req.body
+  const cleanEmail = email.trim().toLowerCase()
+  // A different email means a different person: link again from scratch
+  if (cleanEmail !== contact.email) {
+    const guardian = await User.findOne({ email: cleanEmail, role: 'guardian', verified: true })
+    contact.linkedUid = guardian?._id || null
+  }
+  contact.name = name.trim()
+  contact.phone = phone
+  contact.email = cleanEmail
+  contact.relation = relation.trim()
+  await contact.save()
+  res.json({ contact })
 }
 
 // DELETE /api/walker/contacts/:id

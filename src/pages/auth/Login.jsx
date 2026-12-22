@@ -12,7 +12,7 @@ import PasswordInput from '../../components/PasswordInput'
 import { useAuth } from '../../hooks/useAuth'
 import { dashboardPath, peekFlashMessage, clearFlashMessage } from '../../services/authService'
 import { getPublicConfig } from '../../services/dataService'
-import { validateUniEmail, validatePhone, formatPhone } from '../../utils/validation'
+import { validateEmail, validatePhone, formatPhone } from '../../utils/validation'
 
 const RESEND_SECONDS = 30
 
@@ -72,7 +72,7 @@ function Login() {
     e.preventDefault()
     setServerError('')
     const errors = {
-      email: validateUniEmail(email),
+      email: validateEmail(email), // any valid email: only registering has the .edu.pk rule
       password: password ? '' : 'Please enter your password.',
     }
     setEmailErrors(errors)

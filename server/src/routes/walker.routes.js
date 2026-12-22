@@ -2,6 +2,7 @@
 //
 //   GET    /contacts                          my trusted circle
 //   POST   /contacts                          add someone
+//   PATCH  /contacts/:id                      edit someone
 //   DELETE /contacts/:id                      remove someone
 //   GET    /walk                              my walk: nothing / looking (+ ranked partners) / walking
 //   POST   /walk                              post a walk request
@@ -22,6 +23,7 @@ router.use(requireAuth, requireRole('user'))
 
 router.get('/contacts', walker.listContacts)
 router.post('/contacts', walker.addContact)
+router.patch('/contacts/:id', walker.updateContact)
 router.delete('/contacts/:id', walker.removeContact)
 
 router.get('/walk', walker.getWalk)

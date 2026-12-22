@@ -11,6 +11,7 @@ import { api } from './api'
 
 export const getMyContacts = async () => (await api.get('/walker/contacts')).contacts
 export const addContact = async (contact) => (await api.post('/walker/contacts', contact)).contact
+export const updateContact = async (id, contact) => (await api.patch(`/walker/contacts/${id}`, contact)).contact
 export const removeContact = (id) => api.delete(`/walker/contacts/${id}`)
 
 // {} = nothing planned

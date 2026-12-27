@@ -6,7 +6,7 @@ import mongoose from 'mongoose'
 const otpCodeSchema = new mongoose.Schema({
   _id: { type: String }, // the phone number, e.g. "0300-5550101" (one active code per phone)
   codeHash: { type: String, required: true },
-  role: { type: String, enum: ['guardian', 'admin'], required: true },
+  role: { type: String, enum: ['user', 'guardian', 'admin'], required: true },
   attempts: { type: Number, default: 0 }, // wrong guesses so far
   expiresAt: { type: Date, required: true },
 })

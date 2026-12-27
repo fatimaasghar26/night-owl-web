@@ -1,6 +1,6 @@
 // sosEmail.js — emails a walker's trusted circle when they press SOS.
 // Uses the same SMTP settings as the "verify your email" link (see mailer.js).
-import { Contact, Alert } from '../models/index.js'
+import { Contact, Alert, User } from '../models/index.js'
 import { sendMail, smtpConfigured } from './mailer.js'
 import { isProduction } from './demo.js'
 
@@ -24,8 +24,17 @@ export async function emailTrustedCircle(user, alert, locationTime) {
   })
   if (recent) return 'Your circle was already emailed in the last 2 minutes.'
 
-  const contacts = await Contact.find({ ownerUid: user._id, email: { $ne: '' } })
-  if (!contacts.length) return 'Nobody in your circle has an email address, so no emails were sent.'
+  const circle = await Contact.find({ ownerUid: user._id, email: { $ne: '' } })
+  if (!circle.length) return 'Nobody in your circle has an email address, so no emails were sent.'
+
+  // Leave out guardians who switched SOS emails off on their Profile page.
+  // Contacts without a Night Owl account have no switch, so they are always emailed.
+  const optedOut = await User.find({
+    _id: { $in: circle.map((contact) => contact.linkedUid).filter(Boolean) },
+    'settings.sosEmail': false,
+  }).distinct('_id')
+  const contacts = circle.filter((contact) => !optedOut.includes(contact.linkedUid))
+  if (!contacts.length) return 'Your contacts have SOS emails turned off, so no emails were sent.'
 
   const { lat, lng } = alert.location
   const when = locationTime.toLocaleString('en-PK', { timeZone: 'Asia/Karachi' })
